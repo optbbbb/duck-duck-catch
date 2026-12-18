@@ -55,13 +55,15 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 #vig.go{animation:vig .45s ease-out}#vig.gold.go{animation-name:vigG}
 @keyframes vig{0%{box-shadow:inset 0 0 140px 30px rgba(224,50,31,.55)}100%{box-shadow:inset 0 0 0 0 rgba(224,50,31,0)}}
 @keyframes vigG{0%{box-shadow:inset 0 0 160px 40px rgba(255,200,40,.6)}100%{box-shadow:inset 0 0 0 0 rgba(255,200,40,0)}}
-#banner{position:fixed;left:0;right:0;top:40%;transform:translateY(-50%);pointer-events:none;text-align:center;font-size:clamp(64px,15vw,168px);line-height:1;color:var(--ink);opacity:0;white-space:nowrap;text-shadow:0 2px 40px rgba(255,255,255,.7)}
-#banner.ice,#banner.ink{color:var(--ink)}
-#banner span{display:inline-block}
-#banner.go{animation:bfade .8s ease-out forwards}
-#banner.go span{animation:bpop .8s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes bfade{0%,62%{opacity:1}100%{opacity:0}}
-@keyframes bpop{0%{transform:scale(.7)}25%{transform:scale(1.04)}40%,100%{transform:scale(1)}}
+#banner{position:fixed;left:0;right:0;top:36%;pointer-events:none;display:flex;justify-content:center}
+#banner .bi{display:flex;flex-direction:column;align-items:flex-start;opacity:0;transform:rotate(-4deg)}
+#banner b{display:flex;align-items:flex-end;font:800 clamp(72px,12vw,150px)/.88 "Inter Tight","Helvetica Neue",Arial,sans-serif;letter-spacing:-.055em;color:#2b2b30}
+#banner b::after{content:"";flex:none;width:.15em;height:.15em;border-radius:50%;background:var(--tan);margin:0 0 .08em .07em}
+#banner small{align-self:stretch;margin-top:12px;padding-top:7px;border-top:2px solid #2b2b30;font:600 15px/1 "IBM Plex Sans KR",system-ui,sans-serif;color:#2b2b30;letter-spacing:.01em}
+#banner small:empty{display:none}
+#banner.go .bi{animation:bslide 1.15s cubic-bezier(.2,.75,.25,1) forwards}
+#banner.go.quick .bi{animation-duration:.72s}
+@keyframes bslide{0%{opacity:0;transform:rotate(-4deg) translateX(70px);clip-path:inset(0 100% 0 0)}22%{opacity:1;transform:rotate(-4deg) translateX(0);clip-path:inset(0 0 0 0)}72%{opacity:1;transform:rotate(-4deg) translateX(-8px);clip-path:inset(0 0 0 0)}100%{opacity:0;transform:rotate(-4deg) translateX(-60px);clip-path:inset(0 0 0 0)}}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 #flash.go{animation:flash .3s ease-out}
 @keyframes flash{0%{opacity:.4}100%{opacity:0}}
@@ -978,8 +980,9 @@ function burst(x, y, z, col, size){
   }
 }
 function vig(cls){ const v = $('vig'); v.className = ''; void v.offsetWidth; v.className = (cls || '') + ' go'; }
-function banner(text, cls){
-  const b = $('banner'); b.className = ''; b.innerHTML = '<span></span>'; b.firstChild.textContent = text;
+function banner(text, cls, sub){   // tilted charcoal type, like the wall logo; slides through
+  const b = $('banner'); b.className = ''; b.innerHTML = '<div class="bi"><b></b><small></small></div>';
+  b.querySelector('b').textContent = text; b.querySelector('small').textContent = sub || '';
   void b.offsetWidth; b.className = (cls || '') + ' go';
 }
 function flash(){ const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; }
@@ -1199,8 +1202,8 @@ function startGame(){
   $('rlist').innerHTML = '';
   $('panel').hidden = true; document.body.classList.remove('hurry'); hud();
   countTimers.forEach(clearTimeout);
-  countTimers = ['3', '2', '1', '시작!'].map((w, i) => setTimeout(() => {
-    banner(w, i === 3 ? 'ice' : ''); sfx.tick(i === 3);
+  countTimers = ['3', '2', '1', 'GO'].map((w, i) => setTimeout(() => {
+    banner(w, i === 3 ? '' : 'quick', i === 3 ? '오리 낚시 시작' : ''); sfx.tick(i === 3);
     if(i === 3){ state.phase = 'play'; shake = .12; }
   }, 200 + i * 750));
 }
@@ -1210,7 +1213,7 @@ function endGame(){
   const nb = state.score > state.best;
   if(nb) state.best = state.score;
   save(); sfx.end(); sfx.whoosh();
-  banner(nb ? '신기록!' : '타임 업!', nb ? 'ice' : 'ink');
+  banner(nb ? 'NEW BEST' : 'TIME UP', '', nb ? '신기록' : '타임 업');
   if(nb) confetti(0, 2.4, 0, 160);
   const caught = JOBS.reduce((s, j) => s + (state.round[j.id] ? state.round[j.id].n : 0), 0);
   const d = new Date(), stamp = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -1483,7 +1486,7 @@ function frame(){
     state.time -= dt;
     if(Math.ceil(state.time) !== before){
       hud();
-      if(state.time <= 10 && !state.hurried){ state.hurried = true; document.body.classList.add('hurry'); banner('라스트 10초', 'ink'); sfx.whoosh(); }
+      if(state.time <= 10 && !state.hurried){ state.hurried = true; document.body.classList.add('hurry'); banner('LAST 10', '', '마지막 10초'); sfx.whoosh(); }
       if(state.time <= 3 && state.time > 0) sfx.tick(false);
     }
     if(state.time <= 0){ state.time = 0; endGame(); }
