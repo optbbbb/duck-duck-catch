@@ -10,7 +10,12 @@
 <style>
 :root{color-scheme:light;--tan:#FA6916;--ice:#9BD8FC;--ink:#141414;--paper:#fbf8f3}
 *{box-sizing:border-box;min-width:0}
-#c{filter:saturate(1.22) contrast(1.06)}
+#c{filter:saturate(1.02) contrast(1.04) brightness(.97)}
+#fx{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,170,140,.14),rgba(255,255,255,0) 45%,rgba(120,170,230,.12));mix-blend-mode:soft-light}
+#fx::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 52%,rgba(40,30,30,.28) 100%)}
+#fx::after{content:"";position:absolute;inset:-50%;opacity:.11;mix-blend-mode:normal;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+@media (prefers-reduced-motion:reduce){#fx::after{animation:none}}
 html,body{margin:0;height:100%;background:#f1ede8;color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:fixed;inset:0;display:block;width:100%;height:100%;cursor:crosshair}
 #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;pointer-events:none;align-items:stretch}
@@ -119,6 +124,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="fx" aria-hidden="true"></div>
 <div id="rcpt">
   <div class="rt">DUCK DUCK CATCH!</div>
   <div class="ln"><span>남은 시간</span><span class="d"></span><span id="rtime">1:00</span></div>
@@ -1051,17 +1057,14 @@ const sfx = {  drop(){ tone(520, .12, 'triangle', 0, .07, 230); },
   whoosh(){ tone(200, .35, 'sawtooth', 0, .05, 900); }
 };
 
-// ================= music: slow, dreamy vaporwave loop, synthesised live =================
+// ================= music: hyperpop loop, synthesised live =================
 const music = (() => {
-  const STEP = 60 / 98 / 2;                        // eighth notes at 98 bpm: bouncy future-funk vapor
+  const STEP = 60 / 158 / 4;                       // 16th notes at 158 bpm
   const mf = m => 440 * Math.pow(2, (m - 69) / 12);
-  // 8 bars of lush 7th/9th chords: Fmaj9 Em7 Dm9 Cmaj7 | Bbmaj7 Am7 Gm9 C7sus
-  const CH = [[41, [57, 60, 64, 67]], [40, [55, 59, 62, 64]], [38, [57, 60, 64, 65]], [36, [55, 59, 60, 64]],
-              [34, [57, 58, 62, 65]], [33, [55, 60, 64, 67]], [31, [57, 58, 62, 65]], [36, [58, 60, 65, 67]]];
-  // long, lazy lead phrases: [step, midi, length in steps]
-  const MEL = [[0, 72, 3], [3, 76, 2], [6, 74, 8], [16, 71, 3], [19, 74, 2], [22, 72, 8], [32, 69, 3], [35, 72, 2], [38, 74, 4],
-               [42, 72, 4], [48, 74, 3], [51, 76, 3], [54, 79, 9]];
-  let master = null, out = null, verb = null, wob = null, noise = null, timer = 0, nextT = 0, step = 0, lastLead = 72;
+  // 4 bars, bright and sugary: C  G/B  Am  F  (voicings up high)
+  const CH = [[36, [72, 76, 79, 84]], [35, [71, 74, 79, 83]], [33, [72, 76, 79, 81]], [29, [72, 77, 81, 84]]];
+  const STAB = [0, 3, 6, 10, 12, 14], KICK = [0, 7, 10], KICK2 = [0, 6, 8, 11];
+  let master = null, out = null, dist = null, noise = null, timer = 0, nextT = 0, step = 0;
   let on = true; try{ on = localStorage.getItem('ddc-music') !== '0'; }catch(e){}
   function env(g, t, a, hold, rel, vol){
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a);
@@ -1069,87 +1072,66 @@ const music = (() => {
   }
   function osc(type, f, t, end, detune, dest){
     const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = detune || 0;
-    wob.connect(o.detune); o.connect(dest); o.start(t); o.stop(end); return o;
+    o.connect(dest); o.start(t); o.stop(end); return o;
   }
-  function send(node, wet){ node.connect(out); const s = ac.createGain(); s.gain.value = wet; node.connect(s).connect(verb); }
-  function pad(chord, t, dur){
-    const g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300; lp.Q.value = .4;
-    lp.connect(g); send(g, .4); env(g, t, .5, dur - .5, 1.2, .032);
-    for(const n of chord) for(const d of [-11, 9]) osc('sawtooth', mf(n), t, t + dur + 1.5, d, lp);
+  function crunch(k){ const n = 1024, c = new Float32Array(n); for(let i = 0; i < n; i++){ const x = i / n * 2 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); } const w = ac.createWaveShaper(); w.curve = c; w.oversample = '2x'; return w; }
+  function stab(chord, t, len, pitch){   // fried supersaw chord
+    const g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3;
+    lp.frequency.setValueAtTime(7000, t); lp.frequency.exponentialRampToValueAtTime(1400, t + len);
+    lp.connect(g).connect(dist); env(g, t, .003, len * .4, len * .6, .035);
+    for(const n of chord) for(const d of [-18, 0, 17]) osc('sawtooth', mf(n + (pitch || 0)), t, t + len + .05, d, lp);
   }
-  function ep(m, t, vol){   // soft FM-ish electric piano
-    const g = ac.createGain(); send(g, .5); env(g, t, .006, .02, 1.1, vol);
-    osc('sine', mf(m), t, t + 1.3, 0, g);
-    const g2 = ac.createGain(); g2.connect(g); env(g2, t, .004, 0, .18, .45); osc('sine', mf(m) * 3.5, t, t + .3, 0, g2);
+  function blip(m, t){   // pitched-up 'pyong' arp
+    const g = ac.createGain(); g.connect(out); env(g, t, .002, .02, .06, .05);
+    const o = osc('square', mf(m) * 2, t, t + .1, 0, g); o.frequency.exponentialRampToValueAtTime(mf(m), t + .025);
   }
-  function bass(m, t, len){
-    len *= STEP; const g = ac.createGain(); g.connect(out); env(g, t, .006, len * .35, .12, .22);
-    const bo = osc('sine', mf(m) * 1.5, t, t + len + .3, 0, g); bo.frequency.exponentialRampToValueAtTime(mf(m), t + .04);   // little 'boing' drop
-    const g2 = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
-    g2.connect(out); lp.connect(g2); env(g2, t, .02, len * .5, .2, .06); osc('triangle', mf(m + 12), t, t + len + .3, 0, lp);
+  function kick(t, root){   // distorted 808: punch + long sub that slides to the bass note
+    const g = ac.createGain(); g.connect(dist); env(g, t, .002, .08, .3, .5);
+    const o = osc('sine', 190, t, t + .45, 0, g); o.frequency.exponentialRampToValueAtTime(mf(root), t + .06);
   }
-  function lead(m, t, len){
-    const dur = len * STEP, g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900;
-    lp.connect(g); send(g, .7); env(g, t, .09, dur * .75, dur * .5 + .4, .07);
-    const o = osc('triangle', mf(lastLead), t, t + dur * 1.4 + .5, 0, lp);
-    o.frequency.exponentialRampToValueAtTime(mf(m), t + .12);   // lazy glide into each note
-    const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 5; vg.gain.value = 0;
-    vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(14, t + .5); vib.connect(vg).connect(o.detune); vib.start(t); vib.stop(t + dur * 1.4 + .5);
-    lastLead = m;
-  }
-  function kick(t){
-    const g = ac.createGain(); g.connect(out); env(g, t, .004, .02, .4, .32);
-    const o = osc('sine', 110, t, t + .5, 0, g); o.frequency.exponentialRampToValueAtTime(42, t + .25);
-  }
-  function snare(t){   // gated, drenched in reverb
-    const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = .7;
-    s.connect(bp).connect(g); send(g, .6); env(g, t, .003, .04, .12, .15); s.start(t); s.stop(t + .25);
-    const tg = ac.createGain(); tg.connect(out); env(tg, t, .003, 0, .12, .07); osc('triangle', 190, t, t + .15, 0, tg);
+  function clap(t){
+    for(const dt of [0, .009, .02]){
+      const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 1.2;
+      s.connect(bp).connect(g).connect(out); env(g, t + dt, .001, .01, .13, .22); s.start(t + dt); s.stop(t + dt + .2);
+    }
   }
   function hat(t, vol){
     const s = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 8000;
-    s.connect(hp).connect(g).connect(out); env(g, t, .002, 0, .04, vol); s.start(t); s.stop(t + .06);
+    s.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 9000;
+    s.connect(hp).connect(g).connect(out); env(g, t, .001, 0, .03, vol); s.start(t); s.stop(t + .05);
   }
   function play(i, t){
-    const bar = Math.floor(i / 8) % 8, s = i % 8, [root, chord] = CH[bar];
-    if(s === 0) pad(chord, t, 8 * STEP);
-    // bouncing octave bass: root / octave hops, short and springy
-    const BB = [0, 12, -1, 12, 0, -1, 7, 12];
-    if(BB[s] >= 0) bass(root + BB[s], t, s % 2 ? .7 : 1.1);
-    if(s === 1 || s === 3 || s === 6) chord.forEach((n, k) => ep(n + 12, t + k * .012, .026));   // offbeat stabs
-    if(Math.floor(i / 64) % 4 !== 3){                // drums drop out every 4th pass for a floaty break
-      if(s % 2 === 0) kick(t);                       // four on the floor
-      if(s === 2 || s === 6) snare(t);
-      hat(t, s % 2 ? .045 : .02);
+    const bar = Math.floor(i / 16) % 4, s = i % 16, [root, chord] = CH[bar], pass = Math.floor(i / 64);
+    const drums = pass % 4 !== 3 || bar >= 2;           // half a break every 4th pass
+    if(STAB.includes(s)) stab(chord, t, s === 14 ? STEP * 2 : STEP * 1.6);
+    blip(chord[(s * 3 + bar) % 4] + (s % 4 === 3 ? 12 : 0), t);
+    if(drums){
+      if((pass % 2 ? KICK2 : KICK).includes(s)) kick(t, root);
+      if(s === 4 || s === 12) clap(t);
+      hat(t, s % 2 ? .05 : .025);
+      if(bar === 3 && s >= 12) hat(t + STEP / 2, .04);   // hat roll into the loop
     }
-    if(Math.floor(i / 64) % 2 === 0) for(const [ms, m, len] of MEL) if(ms === i % 64) lead(m, t, len);
+    // glitch stutter at the end of every 2nd bar: chord retriggered in 32nds, pitching up
+    if(bar % 2 === 1 && s >= 14) for(let k = 0; k < 2; k++) stab(chord, t + k * STEP / 2, STEP * .4, (s - 14) * 2 + k * 2);
   }
-  function tick(){ while(nextT < ac.currentTime + .2){ play(step++, nextT); nextT += STEP; } }
+  function tick(){ while(nextT < ac.currentTime + .15){ play(step++, nextT); nextT += STEP; } }
   function begin(){
     if(!ac || timer || !on) return;
     if(!master){
       master = ac.createGain(); master.gain.value = 0;
-      const tone = ac.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 4200;   // warm, a little worn
-      const shelf = ac.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 180; shelf.gain.value = 3;
-      out = ac.createGain(); out.connect(shelf).connect(tone).connect(master).connect(ac.destination);
-      // big hall reverb from a decaying noise impulse
-      verb = ac.createConvolver();
-      const L = ac.sampleRate * 3.2, ir = ac.createBuffer(2, L, ac.sampleRate);
-      for(let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for(let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6); }
-      verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .55; verb.connect(vg).connect(tone);
-      // slow tape wobble on every oscillator
-      const lfo = ac.createOscillator(); lfo.frequency.value = .32; wob = ac.createGain(); wob.gain.value = 11; lfo.connect(wob); lfo.start();
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .12;
+      out = ac.createGain(); out.connect(comp).connect(master).connect(ac.destination);
+      dist = crunch(4); const dg = ac.createGain(); dg.gain.value = .55; dist.connect(dg).connect(out);
       noise = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate);
       const d = noise.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(.6, ac.currentTime, .6);
+    master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(.5, ac.currentTime, .3);
     nextT = ac.currentTime + .1; timer = setInterval(tick, 25);
   }
   function stop(){
     if(!timer) return; clearInterval(timer); timer = 0;
-    master.gain.setTargetAtTime(0, ac.currentTime, .15);
+    master.gain.setTargetAtTime(0, ac.currentTime, .12);
   }
   function toggle(){ on = !on; try{ localStorage.setItem('ddc-music', on ? '1' : '0'); }catch(e){} on ? (audio(), begin()) : stop(); paint(); }
   function paint(){ const b = $('mute'); if(b){ b.classList.toggle('off', !on); b.setAttribute('aria-pressed', String(on)); } }
@@ -1430,7 +1412,16 @@ function frame(){
       H.state = 'idle';
     }
   }
-  if(H.flying){
+  if(H.flying && H.flying.f){   // a hooked tangerine slips off and drops back into the pool
+    const f = H.flying, o = f.duck; f.vy = (f.vy === undefined ? 1.2 : f.vy) - 15 * dt;
+    o.position.y += f.vy * dt; o.rotation.x += dt * 5; o.rotation.z += dt * 3;
+    if(o.position.y <= .03){
+      const ff = f.f, x = o.position.x, z = o.position.z;
+      ff.r = Math.min(R - .3, Math.max(ISLAND + .3, Math.hypot(x, z))); ff.a = Math.atan2(x, z);
+      o.rotation.set(0, o.rotation.y, 0); splash(x, z); sfx.plop();
+      H.flying = null;
+    }
+  } else if(H.flying){
     const f = H.flying; f.t += dt * 2.4;
     f.duck.rotation.y += dt * 12; f.duck.position.y += dt * 1.8;
     f.duck.scale.setScalar(Math.max(.01, (f.f ? f.f.s : 1) * (1 - f.t)));
