@@ -71,6 +71,8 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 @keyframes bslide{0%{opacity:0;transform:rotate(-4deg) translateX(70px);clip-path:inset(0 100% 0 0)}22%{opacity:1;transform:rotate(-4deg) translateX(0);clip-path:inset(0 0 0 0)}72%{opacity:1;transform:rotate(-4deg) translateX(-8px);clip-path:inset(0 0 0 0)}100%{opacity:0;transform:rotate(-4deg) translateX(-60px);clip-path:inset(0 0 0 0)}}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 #flash.go{animation:flash .3s ease-out}
+#flash.shot{z-index:60;animation:shot .8s ease-out}
+@keyframes shot{0%{opacity:0}6%{opacity:1}28%{opacity:1}100%{opacity:0}}
 @keyframes flash{0%{opacity:.4}100%{opacity:0}}
 #mute{position:fixed;right:16px;bottom:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(251,248,243,.9);color:#2b2b30;font:700 18px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(20,30,40,.12);z-index:5}
 #mute.off{color:#b5b0aa;text-decoration:line-through}
@@ -645,6 +647,39 @@ const JOBS = [
     const pearl = phys('#fffaf2', .15, {envMapIntensity:2});
     for(let i = 0; i < 18; i++){ const a = i / 18 * Math.PI * 2; mk(g, G.sph(.026, 12), pearl, .17 + Math.cos(a) * .2, .41 - Math.sin(a) * .03, Math.sin(a) * .2); }
   }},
+  {id:'lifeguard', name:'수상 구조대', body:'#ff8a7a', pts:30, w:9, hat(g){
+    const red = phys('#ff5a4e', .3, {clearcoat:.6});
+    mk(g, G.hemi(.218), red, HX, .7, 0);
+    mk(g, new THREE.BoxGeometry(.2, .02, .26), red, HX + .2, .73, 0, 0, 0, -.18);
+    mk(g, new THREE.TorusGeometry(.175, .007, 6, 36), phys('#ffffff', .4), HX - .03, .45, 0, Math.PI / 2, 0, .25);
+    mk(g, G.cyl(.024, .024, .085, 12), phys('#ffd84a', .2, {clearcoat:1}), .27, .38, .1, 0, 0, Math.PI / 2);
+  }},
+  {id:'barista', name:'바리스타', body:'#e8d2b8', pts:30, w:9, hat(g){
+    const cup = phys('#fffaf2', .22, {clearcoat:1});
+    mk(g, G.cyl(.1, .084, .15, 28), cup, HX - .03, .865, 0);
+    mk(g, G.cyl(.09, .09, .012, 28), std('#8a5634', .45), HX - .03, .935, 0);
+    mk(g, G.cyl(.04, .04, .014, 20), std('#f3e2c8', .5), HX - .03, .94, 0);
+    mk(g, new THREE.TorusGeometry(.045, .014, 8, 22), cup, HX - .15, .86, 0);
+  }},
+  {id:'rockstar', name:'록스타', body:'#f2f4f8', pts:50, w:6, hat(g){
+    const hair = phys('#2b2b30', .35, {clearcoat:.5});
+    [.7, .35, 0, -.35, -.7].forEach((th, i) => mk(g, new THREE.ConeGeometry(.048 - Math.abs(i - 2) * .006, .2 - Math.abs(i - 2) * .02, 12), hair,
+      HX + Math.sin(th) * .2, HY + Math.cos(th) * .2 + .06, 0, 0, 0, -th));
+    mk(g, new THREE.OctahedronGeometry(.03), phys(TAN, .1, {metalness:.3}), HX + .02, .53, .2);
+  }},
+  {id:'florist', name:'플로리스트', body:'#fbe3ec', pts:30, w:9, hat(g){
+    const leaf = std('#7fc96b', .6);
+    mk(g, new THREE.TorusGeometry(.19, .02, 8, 40), leaf, HX - .02, .77, 0, Math.PI / 2 - .12, 0, 0);
+    const pet = ['#ffffff', '#ffb3c7', '#ffd84a', '#ffffff', TAN, '#ffb3c7', '#ffffff'];
+    pet.forEach((c, i) => { const a = i / pet.length * Math.PI * 2; mk(g, G.sph(.036, 14), phys(c, .3), HX - .02 + Math.cos(a) * .19, .77 + Math.sin(a) * .02, Math.sin(a) * .19); });
+  }},
+  {id:'tennis', name:'테니스 선수', body:'#d9f2e6', pts:30, w:9, hat(g){
+    mk(g, new THREE.TorusGeometry(.2, .026, 10, 40), phys('#ffffff', .5), HX - .01, .7, 0, Math.PI / 2 - .1, 0, 0);
+    mk(g, new THREE.TorusGeometry(.2, .01, 8, 40), phys(TAN, .4), HX - .01, .7, 0, Math.PI / 2 - .1, 0, 0);
+    mk(g, G.sph(.055, 18), phys('#dcf25a', .6), .02, .3, .4);
+    mk(g, G.cyl(.014, .014, .22, 8), phys('#2b2b30', .4), -.1, .3, .36, 0, 0, .5);
+    mk(g, new THREE.TorusGeometry(.085, .012, 8, 30), phys(ICE, .3), -.2, .46, .36, 0, 0, .5);
+  }},
   {id:'thief',name:'도둑', body:'#2b2b33', pts:-30, w:9, bad:true, hat(g){
     mk(g, G.hemi(.222), std('#4a4a55', .95), HX, .73, 0);
     mk(g, G.sph(.05), std('#4a4a55', .95), HX, .95, 0);
@@ -919,6 +954,11 @@ function spawn(s){
   s.job = pickJob(); s.pat = pickPattern(s.job); s.col = pickColor(s.job);
   s.duck = proto(s.job, s.pat, s.col).clone();
   s.duck.scale.setScalar(.01); s.grow = 0; s.phase = rnd(0, 10);
+  // each duck gets a way of moving, and a nerve for how fast it bolts from the hook
+  const MOODS = [['cruise', 3], ['zig', 2], ['bob', 2], ['dash', 2], ['spin', 1.5]];
+  let mr = Math.random() * 10.5; s.mood = 'cruise'; for(const [m, w] of MOODS){ mr -= w; if(mr < 0){ s.mood = m; break; } }
+  s.skit = (s.job.plain ? .6 : .85) + (s.job.pts >= 50 ? .55 : 0) + (s.mood === 'dash' ? .3 : 0);
+  s.fa = 0; s.fr = 0; s.hop = 0; s.spinAge = 9; s.dashT = rnd(1, 4); s.spinT = rnd(1.5, 5); s.scared = false;
   scene.add(s.duck);
 }
 function ringWorld(s, out){
@@ -1044,6 +1084,17 @@ const sfx = {  drop(){ tone(520, .12, 'triangle', 0, .07, 230); },
     lp.type = 'lowpass'; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(400, t + .6); lp.Q.value = 6;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.setValueAtTime(.14, t + .4); g.gain.exponentialRampToValueAtTime(.001, t + .65);
     o.connect(lp).connect(g).connect(ac.destination); o.start(t); v.start(t); o.stop(t + .7); v.stop(t + .7);
+  },
+  shutter(){   // camera 'chalkak': two sharp mechanical clicks with a little whir
+    if(!ac) return; const t = ac.currentTime;
+    for(const [dt, f, v] of [[0, 3200, .5], [.085, 2400, .38]]){
+      const b = ac.createBuffer(1, ac.sampleRate * .05, ac.sampleRate), d = b.getChannelData(0);
+      for(let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4);
+      const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.4; g.gain.value = v;
+      s.connect(bp).connect(g).connect(ac.destination); s.start(t + dt);
+    }
+    tone(180, .05, 'square', 0, .05, 90); tone(140, .05, 'square', .085, .04, 70);
   },
   tang(){   // springy, juicy 'ppo-ong': up-glide, wobbly drop, little squish
     if(!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), v = ac.createOscillator(), vg = ac.createGain();
@@ -1286,7 +1337,9 @@ function receiptPNG(r){
 }
 function saveReceipt(){
   if(!lastReceipt) return;
-  const btn = $('save'); if(btn) btn.textContent = '저장 중…';
+  const btn = $('save'); if(btn) btn.textContent = '찰칵!';
+  audio(); sfx.shutter();
+  const fl = $('flash'); fl.className = ''; void fl.offsetWidth; fl.className = 'shot';
   document.fonts.ready.then(() => {
     const c = receiptPNG(lastReceipt);
     c.toBlob(async blob => {
@@ -1487,15 +1540,37 @@ function frame(){
   // ducks
   for(const s of slots){
     const L = LANES[s.lane];
-    s.a += L.w * dt * speedK;
-    if(!s.duck){ s.wait -= dt; if(s.wait <= 0) spawn(s); continue; }
+    if(!s.duck){ s.a += L.w * dt * speedK; s.wait -= dt; if(s.wait <= 0) spawn(s); continue; }
     if(s.duck === H.carry) continue;
+    const omega = L.w * speedK + (s.fa || 0);
+    s.a += omega * dt;
     s.grow = Math.min(1, s.grow + dt * 2.2);
     const g = s.grow < 1 ? 1 - Math.pow(1 - s.grow, 3) * Math.cos(s.grow * 6) : 1;
     s.duck.scale.setScalar(Math.max(.01, g));
-    const r = L.r + Math.sin(t * .7 + s.phase) * .08, sg = Math.sign(L.w);
-    s.duck.position.set(r * Math.sin(s.a), -.1 + Math.sin(t * 2.4 + s.phase) * .035, r * Math.cos(s.a));
-    s.duck.rotation.set(Math.cos(t * 1.7 + s.phase) * .05, Math.atan2(Math.sin(s.a) * sg, Math.cos(s.a) * sg), Math.sin(t * 2 + s.phase) * .06);
+    // personality
+    let rOff = Math.sin(t * .7 + s.phase) * .08, yOff = Math.sin(t * 2.4 + s.phase) * .035, roll = Math.sin(t * 2 + s.phase) * .06, twirl = 0;
+    if(s.mood === 'zig'){ rOff = Math.sin(t * 1.5 + s.phase) * .22; roll += Math.cos(t * 1.5 + s.phase) * .12; }
+    if(s.mood === 'bob') yOff = Math.abs(Math.sin(t * 3.1 + s.phase)) * .08 - .02;
+    if(s.mood === 'dash'){ s.dashT -= dt; if(s.dashT <= 0){ s.fa += Math.sign(L.w) * rnd(.45, .8); s.dashT = rnd(2.2, 4.5); } }
+    if(s.mood === 'spin'){ s.spinT -= dt; if(s.spinT <= 0){ s.spinAge = 0; s.spinT = rnd(2.5, 5.5); } }
+    if(s.spinAge < .7){ s.spinAge += dt; const k = Math.min(1, s.spinAge / .7); twirl = Math.PI * 2 * (1 - Math.pow(1 - k, 3)); }
+    // flee: a hook hovering close makes ducks nervous, a hook coming down makes them bolt
+    const px = s.duck.position.x, pz = s.duck.position.z, dd = Math.hypot(px - H.x, pz - H.z);
+    const threat = H.state === 'down' ? 1 : H.state === 'idle' ? .35 : 0;
+    if(threat && dd < 1.15 && s.grow >= 1){
+      const tx = Math.cos(s.a), tz = -Math.sin(s.a), dir = Math.sign((px - H.x) * tx + (pz - H.z) * tz) || 1;
+      const k = threat * s.skit * (1 - dd / 1.15), lr = L.r + s.fr;
+      s.fa += dir * k * 7 * dt / lr;
+      s.fr += Math.sign(lr - Math.hypot(H.x, H.z)) * k * 1.4 * dt;
+      if(!s.scared && threat === 1 && k > .25){ s.scared = true; s.hop = .32; }
+    } else if(dd > 1.4) s.scared = false;
+    s.fa = Math.max(-1.6, Math.min(1.6, s.fa)) * Math.exp(-1.5 * dt);
+    s.fr = Math.max(-.3, Math.min(.3, s.fr)) * Math.exp(-.8 * dt);
+    if(s.hop > 0){ s.hop = Math.max(0, s.hop - dt); yOff += Math.sin(Math.PI * (1 - s.hop / .32)) * .13; }
+    const r = L.r + Math.max(-.36, Math.min(.36, rOff + s.fr)), sg = Math.sign(omega) || Math.sign(L.w);
+    s.duck.position.set(r * Math.sin(s.a), -.1 + yOff, r * Math.cos(s.a));
+    const lean = Math.min(.35, Math.abs(s.fa) * .3);
+    s.duck.rotation.set(Math.cos(t * 1.7 + s.phase) * .05, Math.atan2(Math.sin(s.a) * sg, Math.cos(s.a) * sg) + twirl, roll - lean);
   }
 
   // hook
