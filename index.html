@@ -590,6 +590,15 @@ const JOBS = [
     mk(g, new THREE.BoxGeometry(.025, .13, .1), gold, HX + .225, .86, 0, 0, 0, -.35);
     mk(g, new THREE.BoxGeometry(.3, .025, .04), std('#ffe36a', .4), HX, .96, 0);
   }},
+  {id:'gyul', name:'귤', body:'#ff9a2e', pts:40, w:9, fixed:true, hat(g){
+    // a tangerine duck: green stem and two leaves on top, a few peel dimples
+    mk(g, G.cyl(.018, .024, .07, 10), std('#5e8f3a', .6), HX - .02, .83, 0, 0, 0, -.15);
+    const leaf = phys('#6fbf4e', .45, {clearcoat:.5});
+    mk(g, G.sph(.07, 16), leaf, HX + .05, .845, .05, .3, .4, -.5, 1.5, .25, .8);
+    mk(g, G.sph(.055, 16), leaf, HX - .08, .84, -.04, -.2, -.6, .6, 1.4, .25, .8);
+    const dimple = std('#f58a1f', .8);
+    [[-.25, .38, .15], [-.1, .39, -.22], [-.38, .25, .1], [.05, .3, .31], [-.2, .28, -.27]].forEach(([x, y, z]) => mk(g, G.sph(.02, 8), dimple, x, y, z));
+  }},
   {id:'painter', name:'화가', body:'#f5d0a9', pts:40, w:9, hat(g){
     const beret = std('#2b2b30', .85);
     mk(g, G.sph(.2, 28), beret, HX - .03, .815, 0, 0, 0, .28, 1.25, .36, 1.2);
@@ -783,13 +792,13 @@ function patternTex(kind, base){
 }
 function pickPattern(job){
   if(job.id === 'thief') return 'convict';
-  if(job.metal || job.plain) return 'solid';
+  if(job.metal || job.plain || job.fixed) return 'solid';
   let r = Math.random() * PATS.reduce((s, p) => s + PAT_W[p], 0);
   for(const p of PATS){ r -= PAT_W[p]; if(r < 0) return p; }
   return 'solid';
 }
 function pickColor(job){
-  if(job.metal) return job.body;
+  if(job.metal || job.fixed) return job.body;
   if(job.id === 'thief') return '#5a5a66';
   if(job.plain){   // classic shades only; a different one per duck when possible
     const usedB = new Set(slots.filter(s => s.duck).map(s => s.col));
@@ -958,7 +967,7 @@ function spawn(s){
   const MOODS = [['cruise', 3], ['zig', 2], ['bob', 2], ['dash', 2], ['spin', 1.5]];
   let mr = Math.random() * 10.5; s.mood = 'cruise'; for(const [m, w] of MOODS){ mr -= w; if(mr < 0){ s.mood = m; break; } }
   s.skit = (s.job.plain ? .6 : .85) + (s.job.pts >= 50 ? .55 : 0) + (s.mood === 'dash' ? .3 : 0);
-  s.fa = 0; s.fr = 0; s.hop = 0; s.spinAge = 9; s.dashT = rnd(1, 4); s.spinT = rnd(1.5, 5); s.scared = false;
+  s.fa = 0; s.fr = 0; s.frv = 0; s.yaw = null; s.yawV = 0; s.dashK = 0; s.hop = 0; s.spinAge = 9; s.dashT = rnd(1, 4); s.spinT = rnd(1.5, 5); s.scared = false;
   scene.add(s.duck);
 }
 function ringWorld(s, out){
@@ -1540,65 +1549,76 @@ function frame(){
     f.o.rotation.y += f.spin * dt;
   }
 
-  // ducks
+  // ducks — each one is a little floating body: lane drift + springy radial offset + smooth heading
+  const clampN = (v, m) => Math.max(-m, Math.min(m, v));
+  const wrapA = v => Math.atan2(Math.sin(v), Math.cos(v));
+  const duckVel = s => {   // world-space velocity from angular speed and radial speed
+    const L = LANES[s.lane], w = L.w * speedK + s.fa, r = L.r + s.fr, c = Math.cos(s.a), sn = Math.sin(s.a);
+    return [c * w * r + sn * s.frv, -sn * w * r + c * s.frv];
+  };
   for(const s of slots){
     const L = LANES[s.lane];
     if(!s.duck){ s.a += L.w * dt * speedK; s.wait -= dt; if(s.wait <= 0) spawn(s); continue; }
     if(s.duck === H.carry) continue;
-    const omega = L.w * speedK + (s.fa || 0);
-    s.a += omega * dt;
     s.grow = Math.min(1, s.grow + dt * 2.2);
     const g = s.grow < 1 ? 1 - Math.pow(1 - s.grow, 3) * Math.cos(s.grow * 6) : 1;
     s.duck.scale.setScalar(Math.max(.01, g));
     // personality
-    let rOff = Math.sin(t * .7 + s.phase) * .08, yOff = Math.sin(t * 2.4 + s.phase) * .035, roll = Math.sin(t * 2 + s.phase) * .06, twirl = 0;
-    if(s.mood === 'zig'){ rOff = Math.sin(t * 1.5 + s.phase) * .22; roll += Math.cos(t * 1.5 + s.phase) * .12; }
-    if(s.mood === 'bob') yOff = Math.abs(Math.sin(t * 3.1 + s.phase)) * .08 - .02;
-    if(s.mood === 'dash'){ s.dashT -= dt; if(s.dashT <= 0){ s.fa += Math.sign(L.w) * rnd(.45, .8); s.dashT = rnd(2.2, 4.5); } }
-    if(s.mood === 'spin'){ s.spinT -= dt; if(s.spinT <= 0){ s.spinAge = 0; s.spinT = rnd(2.5, 5.5); } }
-    if(s.spinAge < .7){ s.spinAge += dt; const k = Math.min(1, s.spinAge / .7); twirl = Math.PI * 2 * (1 - Math.pow(1 - k, 3)); }
-    // flee: a hook hovering close makes ducks nervous, a hook coming down makes them bolt
+    let rOff = Math.sin(t * .7 + s.phase) * .08, yOff = Math.sin(t * 2.4 + s.phase) * .035, roll = Math.sin(t * 2 + s.phase) * .06;
+    if(s.mood === 'zig'){ rOff = Math.sin(t * 1.5 + s.phase) * .2; roll += Math.cos(t * 1.5 + s.phase) * .1; }
+    if(s.mood === 'bob') yOff = Math.abs(Math.sin(t * 3.1 + s.phase)) * .07 - .02;
+    if(s.mood === 'dash'){ s.dashT -= dt; if(s.dashT <= 0){ s.dashK = .7; s.dashT = rnd(2.5, 5); } }
+    if(s.dashK > 0){ s.dashK -= dt; s.fa += Math.sign(L.w) * 1.3 * dt; }          // speed builds up, no teleporting
+    if(s.mood === 'spin'){ s.spinT -= dt; if(s.spinT <= 0){ s.yawV += (Math.random() < .5 ? -1 : 1) * rnd(13, 16); s.spinT = rnd(3, 6); } }
+    // flee: gentle accelerations away from the hook, stronger when it is coming down
     const px = s.duck.position.x, pz = s.duck.position.z, dd = Math.hypot(px - H.x, pz - H.z);
-    const threat = H.state === 'down' ? 1 : H.state === 'idle' ? .35 : 0;
-    if(threat && dd < 1.15 && s.grow >= 1){
+    const threat = H.state === 'down' ? 1 : H.state === 'idle' ? .3 : 0;
+    if(threat && dd < 1.2 && s.grow >= 1){
       const tx = Math.cos(s.a), tz = -Math.sin(s.a), dir = Math.sign((px - H.x) * tx + (pz - H.z) * tz) || 1;
-      const k = threat * s.skit * (1 - dd / 1.15), lr = L.r + s.fr;
-      s.fa += dir * k * 7 * dt / lr;
-      s.fr += Math.sign(lr - Math.hypot(H.x, H.z)) * k * 1.4 * dt;
-      if(!s.scared && threat === 1 && k > .25){ s.scared = true; s.hop = .32; }
-    } else if(dd > 1.4) s.scared = false;
-    s.fa = Math.max(-1.6, Math.min(1.6, s.fa)) * Math.exp(-1.5 * dt);
-    s.fr = Math.max(-.3, Math.min(.3, s.fr)) * Math.exp(-.8 * dt);
-    if(s.hop > 0){ s.hop = Math.max(0, s.hop - dt); yOff += Math.sin(Math.PI * (1 - s.hop / .32)) * .13; }
-    const r = L.r + Math.max(-.36, Math.min(.36, rOff + s.fr)), sg = Math.sign(omega) || Math.sign(L.w);
-    s.duck.position.set(r * Math.sin(s.a), -.1 + yOff, r * Math.cos(s.a));
-    const lean = Math.min(.35, Math.abs(s.fa) * .3);
-    s.duck.rotation.set(Math.cos(t * 1.7 + s.phase) * .05, Math.atan2(Math.sin(s.a) * sg, Math.cos(s.a) * sg) + twirl, roll - lean);
+      const k = threat * s.skit * (1 - dd / 1.2), lr = L.r + s.fr;
+      s.fa += dir * k * 4.2 * dt / lr;
+      s.frv += Math.sign(lr - Math.hypot(H.x, H.z)) * k * 2 * dt;
+      if(!s.scared && threat === 1 && k > .3){ s.scared = true; s.hop = .3; }
+    } else if(dd > 1.5) s.scared = false;
+    // integrate: water drag on lane speed, a damped spring pulls each duck back into its lane
+    s.fa = clampN(s.fa, 1.1) * Math.exp(-1.1 * dt);
+    s.frv += (-s.fr * 4 - s.frv * 2.4) * dt;
+    s.fr += s.frv * dt;
+    if(Math.abs(s.fr) > .34){ s.fr = Math.sign(s.fr) * .34; s.frv *= -.3; }
+    s.a += (L.w * speedK + s.fa) * dt;
+    const r = L.r + clampN(rOff + s.fr, .4);
+    s.duck.position.set(r * Math.sin(s.a), -.1 + yOff + (s.hop > 0 ? Math.sin(Math.PI * (1 - s.hop / .3)) * .1 : 0), r * Math.cos(s.a));
+    if(s.hop > 0) s.hop = Math.max(0, s.hop - dt);
+    // heading turns toward where the duck is actually going, and a spin decays with drag
+    const [vx, vz] = duckVel(s), want = Math.atan2(-vz, vx), sp = Math.hypot(vx, vz);
+    if(s.yaw == null) s.yaw = want;
+    if(sp > .04) s.yaw += wrapA(want - s.yaw) * Math.min(1, 3 * dt / (1 + Math.abs(s.yawV) * .25));
+    s.yaw += s.yawV * dt; s.yawV *= Math.exp(-2.6 * dt);
+    const lean = clampN(s.fa * .22, .22) + clampN(s.yawV * .012, .15);
+    s.duck.rotation.set(Math.cos(t * 1.7 + s.phase) * .05, s.yaw, roll - lean);
   }
 
-  // duck-to-duck bumps: soft push apart, and a hard knock sends both into a twirl
+  // duck-to-duck contact: soft separation + an impulse with a little bounce; glancing hits spin them
   const live = slots.filter(s => s.duck && s.duck !== H.carry && s.grow >= 1);
   for(let i = 0; i < live.length; i++) for(let j = i + 1; j < live.length; j++){
     const A = live[i], B = live[j], pa = A.duck.position, pb = B.duck.position;
-    const dx = pa.x - pb.x, dz = pa.z - pb.z, d = Math.hypot(dx, dz), MIN = .62;
+    const dx = pa.x - pb.x, dz = pa.z - pb.z, d = Math.hypot(dx, dz), MIN = .6;
     if(d >= MIN || d < 1e-4) continue;
     const nx = dx / d, nz = dz / d, over = MIN - d;
-    // relative speed along the contact normal (from each duck's angular + radial drift)
-    const vel = s => { const L = LANES[s.lane], w = L.w * speedK + s.fa, r = L.r + s.fr; return [Math.cos(s.a) * w * r, -Math.sin(s.a) * w * r]; };
-    const va = vel(A), vb = vel(B), closing = -((va[0] - vb[0]) * nx + (va[1] - vb[1]) * nz);
-    for(const [s, sx, sz] of [[A, nx, nz], [B, -nx, -nz]]){
-      const r = LANES[s.lane].r + s.fr, ra = [Math.sin(s.a), Math.cos(s.a)], ta = [Math.cos(s.a), -Math.sin(s.a)];
-      s.fr += (sx * ra[0] + sz * ra[1]) * over * 1.6;                  // push out of each other right away
-      s.fa += (sx * ta[0] + sz * ta[1]) * (over * 6 + Math.max(0, closing) * 1.2) / r;   // and bounce along the lane
+    const va = duckVel(A), vb = duckVel(B), rx = va[0] - vb[0], rz = va[1] - vb[1], vn = rx * nx + rz * nz;
+    const jn = vn < 0 ? -(1 + .35) * vn / 2 : 0, spin = clampN((nx * rz - nz * rx) * 2.4, 5);
+    for(const [s, sg] of [[A, 1], [B, -1]]){
+      const r = LANES[s.lane].r + s.fr, c = Math.cos(s.a), sn = Math.sin(s.a);
+      const ex = nx * sg, ez = nz * sg, push = over * .5 * Math.min(1, dt * 14);   // ease apart over a few frames
+      s.fr += (ex * sn + ez * c) * push; s.a += (ex * c - ez * sn) * push / r;
+      if(jn){ s.frv += (ex * sn + ez * c) * jn; s.fa += (ex * c - ez * sn) * jn / r; s.yawV += spin * sg; }
     }
-    if(closing > .12 && (A.bumpT || 0) <= 0 && (B.bumpT || 0) <= 0){
-      for(const s of [A, B]){ s.spinAge = 0; s.hop = .22; s.bumpT = .8; }
-      sfx.bonk((pa.x + pb.x) / 2);
-      splash((pa.x + pb.x) / 2, (pa.z + pb.z) / 2);
+    if(-vn > .3 && (A.bumpT || 0) <= 0 && (B.bumpT || 0) <= 0){
+      for(const s of [A, B]){ s.bumpT = .5; if(-vn > .6) s.hop = .22; }
+      sfx.bonk(); splash((pa.x + pb.x) / 2, (pa.z + pb.z) / 2);
     }
   }
   for(const s of slots) if(s.bumpT > 0) s.bumpT -= dt;
-
   // hook
   if(H.state !== 'up'){ H.vx += (target.x - H.x) * 38 * dt; H.vz += (target.y - H.z) * 38 * dt; }
   const damp = Math.exp(-5.5 * dt);
