@@ -627,6 +627,68 @@ const JOBS = [
     mk(g, new THREE.BoxGeometry(.016, .11, .016), pale, -.05, .3, .33, .25, 0, 0);
     mk(g, new THREE.BoxGeometry(.07, .016, .016), pale, -.05, .32, .335, .25, 0, 0);
   }},
+  {id:'punk', name:'펑크', body:'#c8f04a', pts:40, w:7, hat(g){
+    // hot-pink mohawk, studded collar, a safety pin
+    const pink = phys('#ff3fa4', .35, {clearcoat:.5});
+    for(let i = 0; i < 6; i++){ const th = .75 - i * .3;
+      mk(g, new THREE.ConeGeometry(.038, .19 - Math.abs(i - 2.5) * .012, 10), pink, HX + Math.sin(th) * .2, HY + Math.cos(th) * .2 + .05, 0, 0, 0, -th); }
+    const blk = phys('#141217', .4), stud = phys('#dfe3e8', .15, {metalness:.9});
+    mk(g, new THREE.TorusGeometry(.17, .025, 8, 40), blk, HX - .03, .45, 0, Math.PI / 2, 0, .25);
+    for(let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2; mk(g, new THREE.ConeGeometry(.016, .04, 6), stud, HX - .03 + Math.cos(a) * .19, .44, Math.sin(a) * .19, 0, 0, -Math.PI / 2 * Math.sign(Math.cos(a) || 1)); }
+    mk(g, new THREE.TorusGeometry(.03, .006, 6, 16, Math.PI * 1.6), stud, HX + .02, .58, .21, 0, 0, .6);
+  }},
+  {id:'missionary', name:'선교사', body:'#f4ead8', pts:40, w:7, hat(g){
+    // wide straw hat with a dark band, a small book with a gold cross
+    const straw = std('#d9b77a', .75);
+    mk(g, G.cyl(.28, .28, .015, 36), straw, HX - .02, .78, 0);
+    mk(g, G.cyl(.13, .14, .11, 28), straw, HX - .02, .84, 0);
+    mk(g, G.cyl(.142, .142, .03, 28), std('#2b2b30', .6), HX - .02, .8, 0);
+    const book = new THREE.Group(); book.position.set(.02, .32, .36); book.rotation.set(.3, 0, .2); g.add(book);
+    mk(book, new THREE.BoxGeometry(.15, .19, .04), std('#3a2a20', .6), 0, 0, 0);
+    mk(book, new THREE.BoxGeometry(.14, .18, .03), std('#fffaf2', .8), .008, 0, 0);
+    const gold = phys('#e8c15a', .2, {metalness:.6});
+    mk(book, new THREE.BoxGeometry(.014, .07, .006), gold, 0, 0, .022);
+    mk(book, new THREE.BoxGeometry(.045, .014, .006), gold, 0, .012, .022);
+  }},
+  {id:'cowboy', name:'카우보이', body:'#f0d7a8', pts:40, w:8, hat(g){
+    // brown cowboy hat with a dented crown, red bandana
+    const lea = phys('#8a5a30', .55, {clearcoat:.3});
+    mk(g, G.cyl(.27, .27, .016, 36), lea, HX - .02, .79, 0, 0, 0, 0, 1, 1, .78);
+    mk(g, G.cyl(.11, .13, .14, 24), lea, HX - .02, .86, 0, 0, 0, 0, 1.1, 1, .9);
+    mk(g, G.cyl(.132, .132, .025, 24), std('#3a2418', .6), HX - .02, .81, 0, 0, 0, 0, 1.1, 1, .9);
+    mk(g, G.sph(.05, 12), lea, HX - .02, .93, 0, 0, 0, 0, 1.6, .4, .3);
+    const red = std('#d9342b', .7);
+    mk(g, new THREE.TorusGeometry(.17, .03, 8, 36), red, HX - .03, .45, 0, Math.PI / 2, 0, .25);
+    mk(g, new THREE.ConeGeometry(.08, .12, 3), red, .33, .38, 0, 0, 0, Math.PI);
+  }},
+  {id:'pilot', name:'파일럿', body:'#e6eef7', pts:50, w:7, hat(g){
+    // leather aviator cap, goggles on the forehead, white scarf
+    mk(g, G.hemi(.222), phys('#7a4a2a', .5, {clearcoat:.4}), HX, .62, 0, 0, 0, .15);
+    const rim = phys('#d8b14a', .2, {metalness:.7}), lens = phys('#9bd8fc', .05, {transmission:.3, clearcoat:1});
+    for(const z of [-.075, .075]){ mk(g, new THREE.TorusGeometry(.05, .014, 8, 22), rim, HX + .14, .76, z, 0, Math.PI / 2 - .5, 0); mk(g, G.cyl(.045, .045, .01, 18), lens, HX + .14, .76, z, 0, 0, Math.PI / 2 - .5); }
+    const sc = std('#fffaf2', .8);
+    mk(g, new THREE.TorusGeometry(.17, .035, 8, 36), sc, HX - .03, .45, 0, Math.PI / 2, 0, .25);
+    mk(g, new THREE.BoxGeometry(.06, .2, .02), sc, -.02, .36, .2, .2, 0, .6);
+  }},
+  {id:'explorer', name:'탐험가', body:'#e8dcc0', pts:40, w:8, hat(g){
+    // khaki pith helmet and binoculars
+    const kh = std('#d8c79a', .7);
+    mk(g, G.hemi(.2), kh, HX - .02, .74, 0, 0, 0, 0, 1.05, .85, 1);
+    mk(g, G.cyl(.27, .27, .014, 36), kh, HX - .02, .75, 0);
+    mk(g, G.cyl(.205, .205, .03, 32), std('#6b5a3a', .6), HX - .02, .765, 0);
+    const blk = phys('#1d1d22', .35);
+    for(const z of [-.05, .05]) mk(g, G.cyl(.035, .03, .1, 14), blk, .3, .33, z + .15, 0, 0, Math.PI / 2);
+    mk(g, new THREE.BoxGeometry(.03, .03, .1), blk, .3, .33, .15);
+  }},
+  {id:'ballerina', name:'발레리나', body:'#ffe3ea', pts:40, w:8, hat(g){
+    // tulle tutu around the waist and a tiny tiara
+    const tulle = phys('#ffb3c7', .5, {transparent:true, opacity:.82, side:THREE.DoubleSide});
+    mk(g, G.cyl(.46, .4, .05, 40, true), tulle, 0, .2, 0, 0, 0, 0, 1.1, 1, 1);
+    mk(g, G.cyl(.5, .44, .04, 40, true), tulle, 0, .17, 0, 0, 0, 0, 1.1, 1, 1);
+    const gold = phys('#f2c14e', .15, {metalness:.8});
+    mk(g, new THREE.TorusGeometry(.13, .01, 6, 30, Math.PI), gold, HX - .02, .76, 0, 0, Math.PI / 2, 0);
+    [-.07, 0, .07].forEach((z, i) => mk(g, new THREE.OctahedronGeometry(i === 1 ? .03 : .02), phys('#ffffff', .05, {clearcoat:1}), HX - .02, .82 + (i === 1 ? .04 : 0), z));
+  }},
   {id:'painter', name:'화가', body:'#f5d0a9', pts:40, w:9, hat(g){
     const beret = std('#2b2b30', .85);
     mk(g, G.sph(.2, 28), beret, HX - .03, .815, 0, 0, 0, .28, 1.25, .36, 1.2);
@@ -1349,6 +1411,12 @@ const POP_LINES = {
   florist:['꽥~ 오히려 좋아, 꽃길만 걷자 🌸', 'Only flower roads!'],
   tennis:['꽥! 오늘도 나이스 샷, 럭키비키', 'Ace your day!'],
   goth:[['꽥… 오늘도 어둠이 나를 부른다 🖤', 'The darkness calls me.'], ['꽥. 흑화했음. 근데 귀여움', 'Dark, but still cute.']],
+  punk:['꽥!! 규칙? 그거 먹는 거임?', 'Rules? Never heard of them!'],
+  missionary:['꽥~ 오늘 하루도 축복해요 🙏', 'Bless your day!'],
+  cowboy:['꽥. 이 연못은 내가 접수한다 🤠', 'Yeehaw!'],
+  pilot:['꽥! 오늘 텐션 고도 3만 피트 ✈️', 'Ready for takeoff!'],
+  explorer:['꽥… 오늘의 도파민 탐험 시작', 'Adventure awaits!'],
+  ballerina:['꽥~ 우아하게 킹받는 중 🩰', 'Stay graceful!'],
 };
 let popR = null, popScene = null, popCam = null, popDuck = null, popRaf = 0, popTimer = 0;
 function duckPop(td){
