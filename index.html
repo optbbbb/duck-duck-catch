@@ -981,8 +981,8 @@ function spawn(s){
   s.duck = proto(s.job, s.pat, s.col).clone();
   s.duck.scale.setScalar(.01); s.grow = 0; s.phase = rnd(0, 10);
   // each duck gets a way of moving, and a nerve for how fast it bolts from the hook
-  const MOODS = [['cruise', 3], ['zig', 2], ['bob', 2], ['dash', 2], ['spin', 1.5]];
-  let mr = Math.random() * 10.5; s.mood = 'cruise'; for(const [m, w] of MOODS){ mr -= w; if(mr < 0){ s.mood = m; break; } }
+  const MOODS = [['cruise', 3], ['zig', 2], ['bob', 2], ['dash', 2]];
+  let mr = Math.random() * 9; s.mood = 'cruise'; for(const [m, w] of MOODS){ mr -= w; if(mr < 0){ s.mood = m; break; } }
   s.skit = (s.job.plain ? .6 : .85) + (s.job.pts >= 50 ? .55 : 0) + (s.mood === 'dash' ? .3 : 0);
   s.fa = 0; s.fr = 0; s.frv = 0; s.yaw = null; s.yawV = 0; s.dashK = 0; s.hop = 0; s.spinAge = 9; s.dashT = rnd(1, 4); s.spinT = rnd(1.5, 5); s.scared = false;
   scene.add(s.duck);
@@ -1309,6 +1309,30 @@ function mountTodayDuck(td, host){
   }catch(e){ host.remove(); }
 }
 // ---------- after the shutter: today's duck pops out, winks and quacks a goodbye ----------
+// what each job says when it pops out: [speech bubble, spoken English line]
+const POP_LINES = {
+  basic:['꽥! 오늘도 무난하게 최고야', 'Have a good day!'],
+  builder:['꽥꽥! 오늘 하루도 튼튼하게 쌓아 봐', 'Build a great day!'],
+  farmer:['꽥! 좋은 일만 쑥쑥 자라라', 'Grow a good day!'],
+  chef:['꽥꽥! 오늘 하루 맛있게 보내', 'Have a tasty day!'],
+  police:['꽥! 오늘 너의 행복은 내가 지킨다', 'Stay safe out there!'],
+  doctor:['꽥꽥! 물 많이 마시고 푹 쉬어', 'Take care of yourself!'],
+  firefighter:['꽥! 오늘도 열정 활활!', 'Stay fired up!'],
+  gyul:['꽥! 상큼한 하루 보내', 'Have a juicy day!'],
+  painter:['꽥꽥! 오늘을 예쁘게 칠해 봐', 'Paint your day bright!'],
+  detective:['꽥… 좋은 일이 생길 단서를 찾았어', 'Something good is coming!'],
+  wizard:['꽥! 행운 마법 걸어 줄게', 'A little magic for you!'],
+  astronaut:['꽥꽥! 오늘도 우주 최강', 'Have an out of this world day!'],
+  king:['꽥! 오늘의 주인공은 바로 너', 'Rule your day!'],
+  surfer:['꽥~ 오늘 파도 잘 타 봐', 'Ride the good vibes!'],
+  dj:['꽥꽥! 오늘 텐션 올려!', 'Turn up your day!'],
+  celeb:['꽥♡ 오늘도 반짝반짝 빛나', 'Shine bright today!'],
+  lifeguard:['꽥! 무리하지 말고 쉬엄쉬엄', 'Stay safe and have fun!'],
+  barista:['꽥꽥! 따뜻한 하루 한 잔 어때', 'Have a latte fun today!'],
+  rockstar:['꽥!! 오늘 하루 찢어 버려', 'Rock your day!'],
+  florist:['꽥~ 오늘 하루 활짝 피어라', 'Bloom where you are!'],
+  tennis:['꽥! 오늘도 나이스 샷', 'Ace your day!'],
+};
 let popR = null, popScene = null, popCam = null, popDuck = null, popRaf = 0, popTimer = 0;
 function duckPop(td){
   const box = $('pop'); if(!box || !td) return;
@@ -1332,12 +1356,14 @@ function duckPop(td){
   // the eye nearest the camera does the wink (and its shine hides while it is shut)
   const eye = popDuck.children.find(c => c.geometry === G.eye && c.position.z > 0);
   const shine = popDuck.children.find(c => c.material === eyeW && c.position.z > 0);
+  const ln = POP_LINES[td.job.id] || POP_LINES.basic, sb = box.querySelector('.sb');
+  sb.textContent = ln[0]; const sm = document.createElement('small'); sm.textContent = ln[1]; sb.appendChild(sm);
   box.hidden = false;
   const kids = [...box.children]; kids.forEach(k => { k.style.animation = 'none'; void k.offsetWidth; k.style.animation = ''; });
   quack(1.15, .42); quack(1.3, .62);
   try{
     if('speechSynthesis' in window){
-      const u = new SpeechSynthesisUtterance('Have a good day!'); u.lang = 'en-US'; u.pitch = 1.9; u.rate = 1.15; u.volume = .9;
+      const u = new SpeechSynthesisUtterance(ln[1]); u.lang = 'en-US'; u.pitch = 1.9; u.rate = 1.15; u.volume = .9;
       setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 900);
     }
   }catch(e){}
@@ -1635,17 +1661,6 @@ function frame(){
     if(s.mood === 'bob') yOff = Math.abs(Math.sin(t * 3.1 + s.phase)) * .07 - .02;
     if(s.mood === 'dash'){ s.dashT -= dt; if(s.dashT <= 0){ s.dashK = .7; s.dashT = rnd(2.5, 5); } }
     if(s.dashK > 0){ s.dashK -= dt; s.fa += Math.sign(L.w) * 1.3 * dt; }          // speed builds up, no teleporting
-    if(s.mood === 'spin'){ s.spinT -= dt; if(s.spinT <= 0){ s.yawV += (Math.random() < .5 ? -1 : 1) * rnd(13, 16); s.spinT = rnd(3, 6); } }
-    // flee: gentle accelerations away from the hook, stronger when it is coming down
-    const px = s.duck.position.x, pz = s.duck.position.z, dd = Math.hypot(px - H.x, pz - H.z);
-    const threat = H.state === 'down' ? .55 : 0;   // only a falling hook startles them, and not too much
-    if(threat && dd < .95 && s.grow >= 1){
-      const tx = Math.cos(s.a), tz = -Math.sin(s.a), dir = Math.sign((px - H.x) * tx + (pz - H.z) * tz) || 1;
-      const k = threat * s.skit * (1 - dd / .95), lr = L.r + s.fr;
-      s.fa += dir * k * 4.2 * dt / lr;
-      s.frv += Math.sign(lr - Math.hypot(H.x, H.z)) * k * 2 * dt;
-      if(!s.scared && k > .2){ s.scared = true; s.hop = .3; }
-    } else if(dd > 1.5) s.scared = false;
     // integrate: water drag on lane speed, a damped spring pulls each duck back into its lane
     s.fa = clampN(s.fa, 1.1) * Math.exp(-1.1 * dt);
     s.frv += (-s.fr * 4 - s.frv * 2.4) * dt;
@@ -1677,7 +1692,7 @@ function frame(){
       const r = LANES[s.lane].r + s.fr, c = Math.cos(s.a), sn = Math.sin(s.a);
       const ex = nx * sg, ez = nz * sg, push = over * .5 * Math.min(1, dt * 14);   // ease apart over a few frames
       s.fr += (ex * sn + ez * c) * push; s.a += (ex * c - ez * sn) * push / r;
-      if(jn){ s.frv += (ex * sn + ez * c) * jn; s.fa += (ex * c - ez * sn) * jn / r; s.yawV += spin * sg; }
+      if(jn){ s.frv += (ex * sn + ez * c) * jn; s.fa += (ex * c - ez * sn) * jn / r; }
     }
     if(-vn > .3 && (A.bumpT || 0) <= 0 && (B.bumpT || 0) <= 0){
       for(const s of [A, B]){ s.bumpT = .5; if(-vn > .6) s.hop = .22; }
