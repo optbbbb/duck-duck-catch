@@ -76,10 +76,10 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 #pop[hidden]{display:none}
 #pop .pd{width:min(340px,70vw);aspect-ratio:1;animation:popIn 2.7s cubic-bezier(.2,.9,.3,1.2) both}
 #pop .pd canvas{width:100%!important;height:100%!important;display:block}
-#pop .sb{position:relative;margin-top:-14px;max-width:min(86vw,460px);word-break:keep-all;background:#fff;color:#2b2b30;font:800 clamp(20px,5.4vw,30px)/1.15 "Inter Tight","IBM Plex Sans KR",system-ui,sans-serif;
+#pop .sb{position:relative;margin-top:-14px;max-width:min(86vw,460px);word-break:keep-all;white-space:pre-line;background:#fff;color:#2b2b30;font:800 clamp(20px,5.4vw,30px)/1.15 "Inter Tight","IBM Plex Sans KR",system-ui,sans-serif;
   padding:12px 22px 14px;border-radius:22px;box-shadow:0 0 0 3px #2b2b30,0 10px 30px rgba(0,0,0,.18);text-align:center;letter-spacing:-.01em;animation:sbIn 2.7s ease both}
 #pop .sb::before{content:"";position:absolute;left:50%;top:-11px;width:18px;height:18px;margin-left:-9px;background:#fff;transform:rotate(45deg);box-shadow:-3px -3px 0 0 #2b2b30}
-#pop .sb small{display:block;font-size:.52em;font-weight:700;color:#ff8a1f;margin-top:4px;letter-spacing:.04em}
+#pop .sb small{display:block;white-space:normal;font-size:.52em;font-weight:700;color:#ff8a1f;margin-top:4px;letter-spacing:.04em}
 @keyframes popIn{0%{transform:translateY(60vh) scale(.3)}16%{transform:translateY(0) scale(1.08)}24%{transform:scale(.97)}30%{transform:scale(1)}86%{transform:scale(1);opacity:1}100%{transform:translateY(-4vh) scale(.9);opacity:0}}
 @keyframes sbIn{0%,18%{transform:scale(0) rotate(-6deg);opacity:0}26%{transform:scale(1.1) rotate(-3deg);opacity:1}32%{transform:scale(1) rotate(-3deg)}86%{opacity:1}100%{opacity:0;transform:scale(.95) rotate(-3deg)}}
 @media (prefers-reduced-motion:reduce){#pop .pd,#pop .sb{animation-duration:2.7s;animation-timing-function:linear}}
@@ -610,6 +610,22 @@ const JOBS = [
     mk(g, G.sph(.055, 16), leaf, HX - .08, .84, -.04, -.2, -.6, .6, 1.4, .25, .8);
     const dimple = std('#f58a1f', .8);
     [[-.25, .38, .15], [-.1, .39, -.22], [-.38, .25, .1], [.05, .3, .31], [-.2, .28, -.27]].forEach(([x, y, z]) => mk(g, G.sph(.02, 8), dimple, x, y, z));
+  }},
+  {id:'goth', name:'고딕', body:'#33263b', pts:50, w:7, fixed:true, hat(g){
+    // gothic: tiny tilted top hat with a crimson rose and lace band, black lace choker with a ruby, a pale cross
+    const blk = phys('#141217', .35, {clearcoat:.8}), lace = std('#3b3340', .9), red = phys('#a3122c', .3, {clearcoat:.6});
+    const hat = new THREE.Group(); hat.position.set(HX - .03, .79, .02); hat.rotation.set(.12, 0, .22); g.add(hat);
+    mk(hat, G.cyl(.15, .15, .018, 32), blk, 0, 0, 0);
+    mk(hat, G.cyl(.09, .1, .17, 28), blk, 0, .09, 0);
+    mk(hat, G.cyl(.102, .102, .03, 28), red, 0, .025, 0);
+    mk(hat, G.sph(.042, 14), red, .02, .05, .1, 0, 0, 0, 1, .8, 1);
+    [0, 1.26, 2.51, 3.77, 5.03].forEach(a => mk(hat, G.sph(.026, 10), red, .02 + Math.cos(a) * .033, .05 + Math.sin(a) * .02, .11, 0, 0, 0, 1, .6, .7));
+    mk(g, new THREE.TorusGeometry(.17, .018, 8, 40), lace, HX - .03, .45, 0, Math.PI / 2, 0, .25);
+    for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; mk(g, G.sph(.016, 8), lace, HX - .03 + Math.cos(a) * .17, .415, Math.sin(a) * .17); }
+    mk(g, new THREE.OctahedronGeometry(.032), red, .32, .39, 0);
+    const pale = phys('#e9e4ec', .3, {metalness:.4});
+    mk(g, new THREE.BoxGeometry(.016, .11, .016), pale, -.05, .3, .33, .25, 0, 0);
+    mk(g, new THREE.BoxGeometry(.07, .016, .016), pale, -.05, .32, .335, .25, 0, 0);
   }},
   {id:'painter', name:'화가', body:'#f5d0a9', pts:40, w:9, hat(g){
     const beret = std('#2b2b30', .85);
@@ -1326,12 +1342,14 @@ const POP_LINES = {
   astronaut:['꽥꽥 우주 최강 텐션 가보자고 🚀', "Let's go!"],
   surfer:['꽥~ 중꺾마, 파도는 또 와 🌊', 'Never give up!'],
   dj:['꽥꽥 도파민 풀충전 완료', 'Dopamine fully charged!'],
-  celeb:['꽥♡ 오늘도 내가 나를 너무 좋아함', 'Love yourself!'],
+  celeb:[['꽥♡ 오늘도 내가 나를 너무 좋아함', 'Love yourself!'], ['꽥. 얼씨구.\n그놈의 사랑, 사랑.\n질린다 진짜.', 'Love, love, love. So over it!']],
   lifeguard:['꽥! 너 T야? 쉬엄쉬엄 해', 'Take it easy!'],
   barista:['꽥 아아 한 잔 수혈 완료 ☕', 'Coffee first!'],
   rockstar:['꽥!!! 킹받는 하루 찢어 버려', 'Rock your day!'],
   florist:['꽥~ 오히려 좋아, 꽃길만 걷자 🌸', 'Only flower roads!'],
-  tennis:['꽥! 오늘도 나이스 샷, 럭키비키', 'Ace your day!'],};
+  tennis:['꽥! 오늘도 나이스 샷, 럭키비키', 'Ace your day!'],
+  goth:[['꽥… 오늘도 어둠이 나를 부른다 🖤', 'The darkness calls me.'], ['꽥. 흑화했음. 근데 귀여움', 'Dark, but still cute.']],
+};
 let popR = null, popScene = null, popCam = null, popDuck = null, popRaf = 0, popTimer = 0;
 function duckPop(td){
   const box = $('pop'); if(!box || !td) return;
@@ -1355,7 +1373,8 @@ function duckPop(td){
   // the eye nearest the camera does the wink (and its shine hides while it is shut)
   const eye = popDuck.children.find(c => c.geometry === G.eye && c.position.z > 0);
   const shine = popDuck.children.find(c => c.material === eyeW && c.position.z > 0);
-  const ln = POP_LINES[td.job.id] || POP_LINES.basic, sb = box.querySelector('.sb');
+  let ln = POP_LINES[td.job.id] || POP_LINES.basic; if(Array.isArray(ln[0])) ln = ln[Math.floor(Math.random() * ln.length)];   // some jobs have several lines
+  const sb = box.querySelector('.sb');
   sb.textContent = ln[0]; const sm = document.createElement('small'); sm.textContent = ln[1]; sb.appendChild(sm);
   box.hidden = false;
   const kids = [...box.children]; kids.forEach(k => { k.style.animation = 'none'; void k.offsetWidth; k.style.animation = ''; });
