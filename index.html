@@ -76,7 +76,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 #pop[hidden]{display:none}
 #pop .pd{width:min(340px,70vw);aspect-ratio:1;animation:popIn 2.7s cubic-bezier(.2,.9,.3,1.2) both}
 #pop .pd canvas{width:100%!important;height:100%!important;display:block}
-#pop .sb{position:relative;margin-top:-14px;background:#fff;color:#2b2b30;font:800 clamp(20px,5.4vw,30px)/1.15 "Inter Tight","IBM Plex Sans KR",system-ui,sans-serif;
+#pop .sb{position:relative;margin-top:-14px;max-width:min(86vw,460px);word-break:keep-all;background:#fff;color:#2b2b30;font:800 clamp(20px,5.4vw,30px)/1.15 "Inter Tight","IBM Plex Sans KR",system-ui,sans-serif;
   padding:12px 22px 14px;border-radius:22px;box-shadow:0 0 0 3px #2b2b30,0 10px 30px rgba(0,0,0,.18);text-align:center;letter-spacing:-.01em;animation:sbIn 2.7s ease both}
 #pop .sb::before{content:"";position:absolute;left:50%;top:-11px;width:18px;height:18px;margin-left:-9px;background:#fff;transform:rotate(45deg);box-shadow:-3px -3px 0 0 #2b2b30}
 #pop .sb small{display:block;font-size:.52em;font-weight:700;color:#ff8a1f;margin-top:4px;letter-spacing:.04em}
@@ -1311,28 +1311,27 @@ function mountTodayDuck(td, host){
 // ---------- after the shutter: today's duck pops out, winks and quacks a goodbye ----------
 // what each job says when it pops out: [speech bubble, spoken English line]
 const POP_LINES = {
-  basic:['꽥! 오늘도 무난하게 최고야', 'Have a good day!'],
-  builder:['꽥꽥! 오늘 하루도 튼튼하게 쌓아 봐', 'Build a great day!'],
-  farmer:['꽥! 좋은 일만 쑥쑥 자라라', 'Grow a good day!'],
-  chef:['꽥꽥! 오늘 하루 맛있게 보내', 'Have a tasty day!'],
-  police:['꽥! 오늘 너의 행복은 내가 지킨다', 'Stay safe out there!'],
-  doctor:['꽥꽥! 물 많이 마시고 푹 쉬어', 'Take care of yourself!'],
-  firefighter:['꽥! 오늘도 열정 활활!', 'Stay fired up!'],
-  gyul:['꽥! 상큼한 하루 보내', 'Have a juicy day!'],
-  painter:['꽥꽥! 오늘을 예쁘게 칠해 봐', 'Paint your day bright!'],
-  detective:['꽥… 좋은 일이 생길 단서를 찾았어', 'Something good is coming!'],
-  wizard:['꽥! 행운 마법 걸어 줄게', 'A little magic for you!'],
-  astronaut:['꽥꽥! 오늘도 우주 최강', 'Have an out of this world day!'],
-  king:['꽥! 오늘의 주인공은 바로 너', 'Rule your day!'],
-  surfer:['꽥~ 오늘 파도 잘 타 봐', 'Ride the good vibes!'],
-  dj:['꽥꽥! 오늘 텐션 올려!', 'Turn up your day!'],
-  celeb:['꽥♡ 오늘도 반짝반짝 빛나', 'Shine bright today!'],
-  lifeguard:['꽥! 무리하지 말고 쉬엄쉬엄', 'Stay safe and have fun!'],
-  barista:['꽥꽥! 따뜻한 하루 한 잔 어때', 'Have a latte fun today!'],
-  rockstar:['꽥!! 오늘 하루 찢어 버려', 'Rock your day!'],
-  florist:['꽥~ 오늘 하루 활짝 피어라', 'Bloom where you are!'],
-  tennis:['꽥! 오늘도 나이스 샷', 'Ace your day!'],
-};
+  basic:['꽥! 오늘도 야르?', 'Yarr! Have a good day!'],
+  detective:['꽥… 너는 너무 많은 것을 알고 있어', 'You know too much!'],
+  king:['꽥. 죽어주던가 아니면 평생을 함께 하는 방법밖에 없을 듯', 'Stay with me forever!'],
+  builder:['꽥! 오늘도 갓생 공사 중 🚧', 'Building my best life!'],
+  farmer:['꽥꽥 오늘 운세 완전 럭키비키잖아 🍀', 'So lucky!'],
+  chef:['꽥! 오늘 하루 맛도리 그 잡채', 'Totally delicious day!'],
+  police:['꽥! 도파민 과다 복용 단속 나왔습니다', 'Too much fun! You are under arrest!'],
+  doctor:['꽥… 처방: 오늘은 그냥 누워 있기', 'Doctor says, just chill!'],
+  firefighter:['꽥!! 오늘 폼 미쳤다 🔥', 'You are on fire!'],
+  gyul:['꽥! 귤 까먹듯 걱정도 까먹자 🍊', 'Stay juicy!'],
+  painter:['꽥~ 오늘 하루 감성 한 스푼', 'Add a little vibe!'],
+  wizard:['꽥! 알잘딱깔센 마법 걸어 둠 ✨', 'Magic, done right!'],
+  astronaut:['꽥꽥 우주 최강 텐션 가보자고 🚀', "Let's go!"],
+  surfer:['꽥~ 중꺾마, 파도는 또 와 🌊', 'Never give up!'],
+  dj:['꽥꽥 도파민 풀충전 완료', 'Dopamine fully charged!'],
+  celeb:['꽥♡ 오늘도 내가 나를 너무 좋아함', 'Love yourself!'],
+  lifeguard:['꽥! 너 T야? 쉬엄쉬엄 해', 'Take it easy!'],
+  barista:['꽥 아아 한 잔 수혈 완료 ☕', 'Coffee first!'],
+  rockstar:['꽥!!! 킹받는 하루 찢어 버려', 'Rock your day!'],
+  florist:['꽥~ 오히려 좋아, 꽃길만 걷자 🌸', 'Only flower roads!'],
+  tennis:['꽥! 오늘도 나이스 샷, 럭키비키', 'Ace your day!'],};
 let popR = null, popScene = null, popCam = null, popDuck = null, popRaf = 0, popTimer = 0;
 function duckPop(td){
   const box = $('pop'); if(!box || !td) return;
