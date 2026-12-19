@@ -559,7 +559,7 @@ const HX = .2, HY = .6;   // head centre
 const gold = std('#f2c14e', .22, 1), black = phys('#151518', .35), white = phys('#ffffff', .45, {clearcoat:.3}), chrome = std('#e8edf2', .08, 1);
 
 const JOBS = [
-  {id:'basic', name:'기본 오리', body:'#ffd23f', pts:8, w:45, plain:true, hat(){}},
+  {id:'basic', name:'기본 오리', body:'#ffd23f', pts:8, w:220, plain:true, hat(){}},
   {id:'builder', name:'건설 인부', body:TAN, pts:10, w:16, hat(g){
     const y = phys('#ffd21f', .3);
     mk(g, G.hemi(.225), y, HX, .74, 0);
@@ -821,7 +821,7 @@ const jobById =Object.fromEntries(JOBS.map(j => [j.id, j]));
 const totalW = JOBS.reduce((s, j) => s + j.w, 0);
 function pickJob(){   // jobs already swimming get rarer, so the pool stays a mix
   const on = {}; for(const s of slots) if(s.duck && s.job) on[s.job.id] = (on[s.job.id] || 0) + 1;
-  const wt = j => j.w / (1 + (on[j.id] || 0) * (j.plain ? .6 : 2.5));
+  const wt = j => j.w / (1 + (on[j.id] || 0) * (j.plain ? .15 : 2.5));
   let r = Math.random() * JOBS.reduce((a, j) => a + wt(j), 0);
   for(const j of JOBS){ r -= wt(j); if(r < 0) return j; } return JOBS[0];
 }
@@ -1781,10 +1781,10 @@ function frame(){
     const g = s.grow < 1 ? 1 - Math.pow(1 - s.grow, 3) * Math.cos(s.grow * 6) : 1;
     s.duck.scale.setScalar(Math.max(.01, g));
     let rOff = Math.sin(t * .7 + s.phase) * .08, yOff = Math.sin(t * 2.4 + s.phase) * .035, roll = Math.sin(t * 2 + s.phase) * .06;
-    if(s.mood === 'zig'){ rOff = Math.sin(t * 1.2 + s.phase) * .06; roll += Math.cos(t * 1.2 + s.phase) * .04; }
-    if(s.mood === 'bob') yOff = Math.abs(Math.sin(t * 2.6 + s.phase)) * .04 - .01;
-    if(s.mood === 'dash'){ s.dashT -= dt; if(s.dashT <= 0){ s.offV += Math.sign(L.w) * rnd(.22, .32); s.dashT = rnd(5, 9); } }
-    if(s.mood === 'cruise'){ s.dashT -= dt; if(s.dashT <= 0){ s.offV += Math.sign(L.w) * rnd(.06, .1); s.dashT = rnd(6, 11); } }   // the odd lazy paddle
+    if(s.mood === 'zig'){ rOff = Math.sin(t * 1 + s.phase) * .035; roll += Math.cos(t * 1 + s.phase) * .025; }
+    if(s.mood === 'bob') yOff = Math.abs(Math.sin(t * 2.4 + s.phase)) * .025 - .005;
+    if(s.mood === 'dash'){ s.dashT -= dt; if(s.dashT <= 0){ s.offV += Math.sign(L.w) * rnd(.1, .15); s.dashT = rnd(7, 12); } }
+    if(s.mood === 'cruise'){ s.dashT -= dt; if(s.dashT <= 0){ s.dashT = 99; } }   // the odd lazy paddle
     // critically damped spring back to the slot: no overshoot, no ducks piling up
     s.offV += (-s.off * 2.6 - s.offV * 3.2) * dt;
     s.off = Math.max(-.45, Math.min(.45, s.off + s.offV * dt));
