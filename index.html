@@ -1747,17 +1747,17 @@ function frame(){
     const g = s.grow < 1 ? 1 - Math.pow(1 - s.grow, 3) * Math.cos(s.grow * 6) : 1;
     s.duck.scale.setScalar(Math.max(.01, g));
     let rOff = Math.sin(t * .7 + s.phase) * .08, yOff = Math.sin(t * 2.4 + s.phase) * .035, roll = Math.sin(t * 2 + s.phase) * .06;
-    if(s.mood === 'zig'){ rOff = Math.sin(t * 1.6 + s.phase) * .1; roll += Math.cos(t * 1.6 + s.phase) * .09; }
-    if(s.mood === 'bob') yOff = Math.abs(Math.sin(t * 3.1 + s.phase)) * .07 - .02;
-    if(s.mood === 'dash'){ s.dashT -= dt; if(s.dashT <= 0){ s.offV += Math.sign(L.w) * rnd(.5, .75); s.dashT = rnd(3, 6); if(s.grow >= 1) s.hop = .25; } }
-    if(s.mood === 'cruise'){ s.dashT -= dt; if(s.dashT <= 0){ s.offV += Math.sign(L.w) * rnd(.15, .25); s.dashT = rnd(4, 8); } }   // the odd lazy paddle
+    if(s.mood === 'zig'){ rOff = Math.sin(t * 1.2 + s.phase) * .06; roll += Math.cos(t * 1.2 + s.phase) * .04; }
+    if(s.mood === 'bob') yOff = Math.abs(Math.sin(t * 2.6 + s.phase)) * .04 - .01;
+    if(s.mood === 'dash'){ s.dashT -= dt; if(s.dashT <= 0){ s.offV += Math.sign(L.w) * rnd(.22, .32); s.dashT = rnd(5, 9); } }
+    if(s.mood === 'cruise'){ s.dashT -= dt; if(s.dashT <= 0){ s.offV += Math.sign(L.w) * rnd(.06, .1); s.dashT = rnd(6, 11); } }   // the odd lazy paddle
     // critically damped spring back to the slot: no overshoot, no ducks piling up
     s.offV += (-s.off * 2.6 - s.offV * 3.2) * dt;
     s.off = Math.max(-.45, Math.min(.45, s.off + s.offV * dt));
     if(s.hop > 0) s.hop = Math.max(0, s.hop - dt);
     const ang = s.a + s.off, r = L.r + rOff, sg = Math.sign(L.w);
     s.duck.position.set(r * Math.sin(ang), -.1 + yOff + (s.hop > 0 ? Math.sin(Math.PI * (1 - s.hop / .25)) * .07 : 0), r * Math.cos(ang));
-    const surge = Math.max(-.25, Math.min(.25, s.offV * sg * .35));   // leans forward into a surge, settles back after
+    const surge = Math.max(-.1, Math.min(.1, s.offV * sg * .25));   // leans forward into a surge, settles back after
     s.duck.rotation.set(Math.cos(t * 1.7 + s.phase) * .05, Math.atan2(Math.sin(ang) * sg, Math.cos(ang) * sg), roll - surge);
   }
   // hook
