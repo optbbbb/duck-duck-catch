@@ -105,7 +105,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 .receipt .rt{font-size:32px}
 .receipt .c{text-align:center;font-size:13px;opacity:.65}
 .receipt .tot b{font-size:44px}
-.receipt button{width:100%;margin-top:14px}
+.receipt button{width:100%;margin-top:14px}.receipt button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);font-size:17px;margin-bottom:-6px}
 .stamp{position:absolute;top:22px;right:14px;border:3px solid var(--tan);color:var(--tan);font:800 18px/1 "Inter Tight","Helvetica Neue",Arial,sans-serif;padding:6px 10px;transform:rotate(12deg)}
 .bar{height:42px;margin:14px 0 2px;background:repeating-linear-gradient(90deg,#1a1a1a 0 2px,#0000 2px 4px,#1a1a1a 4px 5px,#0000 5px 8px,#1a1a1a 8px 11px,#0000 11px 13px,#1a1a1a 13px 14px,#0000 14px 17px)}
 .today{text-align:center}.today .tk{font:700 13px/1 "IBM Plex Sans KR",sans-serif;letter-spacing:.04em;margin:4px 0 2px}.today .tv{display:flex;justify-content:center;height:150px}.today .tv canvas{width:150px!important;height:150px!important}.today .tn{display:flex;align-items:center;justify-content:center;gap:7px;font:800 19px/1.2 "IBM Plex Sans KR",sans-serif;margin:2px 0}.today .tn i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}.today .ln{text-align:left}
@@ -1228,7 +1228,83 @@ function mountTodayDuck(td, host){
     miniDuck.rotation.y = -.5; spin();
   }catch(e){ host.remove(); }
 }
-function endGame(){  state.phase = 'over';
+// ---------- save the receipt as a PNG (drawn on a canvas, no libraries) ----------
+let lastReceipt = null;
+function receiptPNG(r){
+  const W = 760, PAD = 56, mono = '"Nanum Gothic Coding", ui-monospace, monospace', kr = '"IBM Plex Sans KR", system-ui, sans-serif';
+  const H = 880 + r.rows.length * 46 + (r.td ? 470 : 0);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#eef3f6'; g.fillRect(0, 0, W, H);
+  // paper with zigzag top and bottom
+  const L = 40, Rx = W - 40, T = 30, B = H - 30, z = 14;
+  g.beginPath(); g.moveTo(L, T + z);
+  for(let x = L; x < Rx; x += z * 2){ g.lineTo(x + z, T); g.lineTo(Math.min(Rx, x + z * 2), T + z); }
+  g.lineTo(Rx, B - z);
+  for(let x = Rx; x > L; x -= z * 2){ g.lineTo(x - z, B); g.lineTo(Math.max(L, x - z * 2), B - z); }
+  g.closePath(); g.save(); g.shadowColor = 'rgba(20,40,60,.16)'; g.shadowBlur = 30; g.shadowOffsetY = 12; g.fillStyle = '#fbf9f4'; g.fill(); g.restore();
+  const ink = '#1a1a1a', l = L + PAD - 20, rr = Rx - PAD + 20; let y = T + 80;
+  const center = (t, font, col, yy) => { g.font = font; g.fillStyle = col || ink; g.textAlign = 'center'; g.fillText(t, W / 2, yy); g.textAlign = 'left'; };
+  const hr = () => { g.strokeStyle = 'rgba(0,0,0,.35)'; g.setLineDash([6, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(l, y); g.lineTo(rr, y); g.stroke(); g.setLineDash([]); y += 40; };
+  const row = (left, right, opt) => {
+    opt = opt || {}; let x = l;
+    if(opt.chip){ g.fillStyle = opt.chip; g.fillRect(x, y - 19, 20, 20); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1.5; g.strokeRect(x, y - 19, 20, 20); x += 32; }
+    g.font = opt.font || `400 26px ${mono}`; g.fillStyle = ink; g.fillText(left, x, y);
+    const lw = g.measureText(left).width; g.font = opt.rfont || g.font; const rw = g.measureText(right).width;
+    g.textAlign = 'right'; g.fillText(right, rr, y); g.textAlign = 'left';
+    g.strokeStyle = 'rgba(0,0,0,.4)'; g.setLineDash([2, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(x + lw + 12, y - 6); g.lineTo(rr - rw - 12, y - 6); g.stroke(); g.setLineDash([]);
+    y += opt.gap || 46;
+  };
+  center('DUCK DUCK', `800 64px "Inter Tight", Arial, sans-serif`, ink, y); y += 64;
+  center('CATCH!', `800 64px "Inter Tight", Arial, sans-serif`, ink, y); y += 48;
+  center(r.stamp + ' · 60초', `400 22px ${mono}`, 'rgba(26,26,26,.6)', y); y += 34; hr();
+  if(r.nb){ g.save(); g.translate(rr - 66, T + 190); g.rotate(.16); g.strokeStyle = TAN; g.lineWidth = 5; g.strokeRect(-70, -28, 140, 56); g.font = `800 30px ${kr}`; g.fillStyle = TAN; g.textAlign = 'center'; g.fillText('신기록', 0, 11); g.restore(); }
+  if(r.rows.length) for(const x of r.rows) row(`${x.name} ×${x.n}`, sgn(x.p), {chip:x.col});
+  else { center('낚은 오리가 없어요', `400 24px ${mono}`, 'rgba(26,26,26,.6)', y); y += 46; }
+  y -= 6; hr();
+  row('낚은 오리', r.caught + '마리'); row('최고 콤보', r.maxCombo + '콤보'); row('최고 기록', String(r.best)); y -= 6; hr();
+  row('합계', String(r.score), {rfont:`800 54px "Inter Tight", Arial, sans-serif`, gap:66});
+  if(r.td){
+    y -= 10; hr();
+    center('너만의 오리 · 오늘의 오리', `700 24px ${kr}`, ink, y); y += 18;
+    if(miniR){ miniR.render(miniScene, miniCam); g.drawImage(miniR.domElement, W / 2 - 150, y, 300, 300); }
+    y += 320;
+    g.font = `700 36px ${kr}`; const tw = g.measureText(r.td.title).width;
+    g.fillStyle = r.td.col; g.beginPath(); g.arc(W / 2 - tw / 2 - 22, y - 12, 11, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 1.5; g.stroke();
+    center(r.td.title, `700 36px ${kr}`, ink, y); y += 44;
+    center('“' + r.td.fortune + '”', `500 23px ${kr}`, 'rgba(26,26,26,.65)', y); y += 52;
+    row('럭키 아이템', r.td.lucky);
+  }
+  // barcode
+  y += 6; let bx = l, seed = r.score + 11;
+  while(bx < rr){ seed = seed * 16807 % 2147483647; const w = 2 + seed % 5; if(seed % 3) { g.fillStyle = ink; g.fillRect(bx, y, w, 70); } bx += w + 2; }
+  y += 108;
+  center('감사합니다 · 또 낚으러 오세요', `400 22px ${mono}`, 'rgba(26,26,26,.6)', y); y += 34;
+  center('optbbbb.github.io/duck-duck-catch', `700 22px ${mono}`, TAN, y);
+  return c;
+}
+function saveReceipt(){
+  if(!lastReceipt) return;
+  const btn = $('save'); if(btn) btn.textContent = '저장 중…';
+  document.fonts.ready.then(() => {
+    const c = receiptPNG(lastReceipt);
+    c.toBlob(async blob => {
+      const name = `duck-duck-catch-${lastReceipt.score}.png`, file = new File([blob], name, {type:'image/png'});
+      let shared = false;
+      if(matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[file]})){
+        try{ await navigator.share({files:[file], title:'DUCK DUCK CATCH!'}); shared = true; }catch(e){ shared = e && e.name === 'AbortError'; }
+      }
+      if(!shared){
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+      if(btn) btn.textContent = '저장했어요 ✓';
+      setTimeout(() => { if(btn) btn.textContent = '영수증 저장'; }, 1800);
+    }, 'image/png');
+  });
+}
+function endGame(){
+  state.phase = 'over';
   document.body.classList.remove('hurry');
   const nb = state.score > state.best;
   if(nb) state.best = state.score;
@@ -1241,6 +1317,8 @@ function endGame(){  state.phase = 'over';
     .map(j => `<div class="ln"><i style="background:${j.body}"></i><span>${j.name} ×${state.round[j.id].n}</span><span class="d"></span><span>${sgn(state.round[j.id].p)}</span></div>`).join('')
     || '<div class="c">낚은 오리가 없어요</div>';
   const td = todayDuck(state.score);
+  lastReceipt = {stamp, nb, caught, maxCombo:state.maxCombo, best:state.best, score:state.score, td,
+    rows:ALL.filter(j => state.round[j.id]).sort((a, b) => state.round[b.id].p - state.round[a.id].p).map(j => ({name:j.name, n:state.round[j.id].n, p:state.round[j.id].p, col:j.body}))};
   setTimeout(() => {
     $('card').className = 'card receipt';
     $('card').innerHTML = `<section>${nb ? '<div class="stamp">신기록</div>' : ''}<div class="rt">DUCK DUCK<br>CATCH!</div><div class="c">${stamp} · 60초</div><hr>${lines}<hr>
@@ -1251,8 +1329,8 @@ function endGame(){  state.phase = 'over';
     <hr><div class="today"><div class="tk">너만의 오리 · 오늘의 오리</div><div class="tv" id="tview"></div>
     <div class="tn"><i style="background:${td.col}"></i>${td.title}</div><div class="c">“${td.fortune}”</div>
     <div class="ln"><span>럭키 아이템</span><span class="d"></span><span>${td.lucky}</span></div></div>
-    <div class="bar"></div><div class="c">감사합니다 · 또 낚으러 오세요</div><button id="go">다시 하기</button></section>`;
-    $('go').onclick = startGame; $('panel').hidden = false;
+    <div class="bar"></div><div class="c">감사합니다 · 또 낚으러 오세요</div><button id="save" class="ghost" type="button">영수증 저장</button><button id="go">다시 하기</button></section>`;
+    $('go').onclick = startGame; $('save').onclick = saveReceipt; $('panel').hidden = false;
     mountTodayDuck(td, $('tview'));
     countUp($('final'), state.score);
     setTimeout(() => $('go') && $('go').focus(), 50);
