@@ -74,15 +74,15 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 #flash.shot{z-index:60;animation:shot .8s ease-out}
 #pop{position:fixed;inset:0;z-index:61;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #pop[hidden]{display:none}
-#pop .pd{width:min(340px,70vw);aspect-ratio:1;animation:popIn 2.7s cubic-bezier(.2,.9,.3,1.2) both}
-#pop .pd canvas{width:100%!important;height:100%!important;display:block}
+#pop .pd{width:min(340px,70vw);aspect-ratio:1;animation:popIn 3.6s cubic-bezier(.2,.9,.3,1.2) both}
+#pop .pd canvas{width:100%!important;height:100%!important;display:block;transform-origin:50% 45%}
 #pop .sb{position:relative;margin-top:-14px;max-width:min(86vw,460px);word-break:keep-all;white-space:pre-line;background:#fff;color:#2b2b30;font:800 clamp(20px,5.4vw,30px)/1.15 "Inter Tight","IBM Plex Sans KR",system-ui,sans-serif;
-  padding:12px 22px 14px;border-radius:22px;box-shadow:0 0 0 3px #2b2b30,0 10px 30px rgba(0,0,0,.18);text-align:center;letter-spacing:-.01em;animation:sbIn 2.7s ease both}
+  padding:12px 22px 14px;border-radius:22px;box-shadow:0 0 0 3px #2b2b30,0 10px 30px rgba(0,0,0,.18);text-align:center;letter-spacing:-.01em;animation:sbIn 3.6s ease both}
 #pop .sb::before{content:"";position:absolute;left:50%;top:-11px;width:18px;height:18px;margin-left:-9px;background:#fff;transform:rotate(45deg);box-shadow:-3px -3px 0 0 #2b2b30}
 #pop .sb small{display:block;white-space:normal;font-size:.52em;font-weight:700;color:#ff8a1f;margin-top:4px;letter-spacing:.04em}
 @keyframes popIn{0%{transform:translateY(60vh) scale(.3)}16%{transform:translateY(0) scale(1.08)}24%{transform:scale(.97)}30%{transform:scale(1)}86%{transform:scale(1);opacity:1}100%{transform:translateY(-4vh) scale(.9);opacity:0}}
 @keyframes sbIn{0%,18%{transform:scale(0) rotate(-6deg);opacity:0}26%{transform:scale(1.1) rotate(-3deg);opacity:1}32%{transform:scale(1) rotate(-3deg)}86%{opacity:1}100%{opacity:0;transform:scale(.95) rotate(-3deg)}}
-@media (prefers-reduced-motion:reduce){#pop .pd,#pop .sb{animation-duration:2.7s;animation-timing-function:linear}}
+@media (prefers-reduced-motion:reduce){#pop .pd,#pop .sb{animation-duration:3.6s;animation-timing-function:linear}}
 @keyframes shot{0%{opacity:0}6%{opacity:1}28%{opacity:1}100%{opacity:0}}
 @keyframes flash{0%{opacity:.4}100%{opacity:0}}
 #mute{position:fixed;right:16px;bottom:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(251,248,243,.9);color:#2b2b30;font:700 18px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(20,30,40,.12);z-index:5}
@@ -1480,23 +1480,36 @@ function duckPop(td){
   try{
     if('speechSynthesis' in window){
       const u = new SpeechSynthesisUtterance(ln[1]); u.lang = 'en-US'; u.pitch = 1.9; u.rate = 1.15; u.volume = .9;
-      setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 900);
+      setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 2350);
     }
   }catch(e){}
+  // the slow, heavy wink gets a sparkle
+  tone(1500, .16, 'triangle', 1.2, .05, 2400); tone(2200, .12, 'sine', 1.3, .03, 3000);
   const t0 = performance.now(); cancelAnimationFrame(popRaf); clearTimeout(popTimer);
+  const cv = popR.domElement, ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const back = k => 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2);   // overshoots a touch, then settles
+  const FAR = [2.5, .85, .75, .05, .45, 0], NEAR = [1.05, .74, .36, .31, .65, .07];
   const tick = now => {
     const s = (now - t0) / 1000;
-    popDuck.rotation.y = -.15 + Math.sin(s * 3) * .12;
-    popDuck.rotation.z = Math.sin(s * 5.5) * .06 * Math.max(0, 1 - s / 2);
-    popDuck.position.y = Math.abs(Math.sin(s * 6)) * .05 * Math.max(0, 1 - s / 1.6);
-    const w = s > .75 && s < 1.25 ? Math.sin((s - .75) / .5 * Math.PI) : 0;   // wink: shut and open again
-    if(eye) eye.scale.y = 1 - w * .9;
+    // zoom: rush in to the face (0.55-1.0s), hold for the wink, pull back out (2.35-2.85s)
+    const z = s < .55 ? 0 : s < 1 ? back((s - .55) / .45) : s < 2.35 ? 1 : s < 2.85 ? 1 - ease((s - 2.35) / .5) : 0;
+    const c = FAR.map((f, i) => f + (NEAR[i] - f) * z);
+    popCam.position.set(c[0], c[1], c[2]); popCam.lookAt(c[3], c[4], c[5]);
+    cv.style.transform = `scale(${1 + .45 * z})`;
+    popDuck.rotation.y = -.15 + Math.sin(s * 3) * .12 * (1 - Math.min(1, z));
+    popDuck.rotation.z = Math.sin(s * 5.5) * .06 * Math.max(0, 1 - s / 1.2);
+    popDuck.position.y = Math.abs(Math.sin(s * 6)) * .05 * Math.max(0, 1 - s / 1.2);
+    // wink: squeeze shut (1.15-1.45s), hold it (to 1.95s), ease open (to 2.3s); the head tilts into it
+    let w = 0;
+    if(s > 1.15 && s < 1.45) w = ease((s - 1.15) / .3); else if(s >= 1.45 && s < 1.95) w = 1; else if(s >= 1.95 && s < 2.3) w = 1 - ease((s - 1.95) / .35);
+    if(eye) eye.scale.y = 1 - w * .92;
     if(shine) shine.visible = w < .3;
+    popDuck.rotation.x = -w * .14;
     popR.render(popScene, popCam);
-    if(s < 2.8) popRaf = requestAnimationFrame(tick);
+    if(s < 3.7) popRaf = requestAnimationFrame(tick);
   };
   popRaf = requestAnimationFrame(tick);
-  popTimer = setTimeout(() => { box.hidden = true; }, 2750);
+  popTimer = setTimeout(() => { box.hidden = true; cv.style.transform = ''; }, 3650);
 }
 // ---------- save the receipt as a PNG (drawn on a canvas, no libraries) ----------
 let lastReceipt = null, claudeDl = null;
