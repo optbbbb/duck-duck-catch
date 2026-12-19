@@ -547,7 +547,7 @@ const HX = .2, HY = .6;   // head centre
 const gold = std('#f2c14e', .22, 1), black = phys('#151518', .35), white = phys('#ffffff', .45, {clearcoat:.3}), chrome = std('#e8edf2', .08, 1);
 
 const JOBS = [
-  {id:'basic', name:'기본 오리', body:'#ffd23f', pts:8, w:160, plain:true, hat(){}},
+  {id:'basic', name:'기본 오리', body:'#ffd23f', pts:8, w:45, plain:true, hat(){}},
   {id:'builder', name:'건설 인부', body:TAN, pts:10, w:16, hat(g){
     const y = phys('#ffd21f', .3);
     mk(g, G.hemi(.225), y, HX, .74, 0);
@@ -701,7 +701,12 @@ const MISS = {id:'miss', name:'헛손질', body:'#cdd5dc', pts:-5, bad:true};
 const ALL = [...JOBS, TANG, MISS];
 const jobById =Object.fromEntries(JOBS.map(j => [j.id, j]));
 const totalW = JOBS.reduce((s, j) => s + j.w, 0);
-function pickJob(){ let r = Math.random() * totalW; for(const j of JOBS){ r -= j.w; if(r < 0) return j; } return JOBS[0]; }
+function pickJob(){   // jobs already swimming get rarer, so the pool stays a mix
+  const on = {}; for(const s of slots) if(s.duck && s.job) on[s.job.id] = (on[s.job.id] || 0) + 1;
+  const wt = j => j.w / (1 + (on[j.id] || 0) * (j.plain ? .6 : 2.5));
+  let r = Math.random() * JOBS.reduce((a, j) => a + wt(j), 0);
+  for(const j of JOBS){ r -= wt(j); if(r < 0) return j; } return JOBS[0];
+}
 
 // every duck is a celeb: cat-eye sunglasses + rhinestones, styled per job
 const STYLE = {builder:['#ffd21f', 6], farmer:['#7fc96b', 6], chef:['#ffffff', 7], police:['#c9d3e0', 6], doctor:['#9fe3c0', 7],
@@ -1447,12 +1452,12 @@ function drop(){ if(H.state === 'idle'){ H.state = 'down'; sfx.drop(); } }
 // ================= catching =================
 const tmp = new THREE.Vector3();
 function tryCatch(){
-  let best = null, bd = .25;
+  let best = null, bd = .4;
   for(const s of slots){
     if(!s.duck || s.grow < .9) continue;
     ringWorld(s, tmp);
     const d = Math.hypot(tmp.x - H.x, tmp.z - H.z);
-    if(d < bd && Math.abs(tmp.y - H.y) < .28){ bd = d; best = s; }
+    if(d < bd && Math.abs(tmp.y - H.y) < .4){ bd = d; best = s; }
   }
   return best;
 }
@@ -1522,7 +1527,7 @@ function frame(){
   const dt = rdt * (slowT > 0 ? .3 : 1);
   elapsed += dt; const t = elapsed;
   placeCamera(rdt);
-  const speedK = state.phase === 'play' && state.time <= 10 ? 1.45 : 1;
+  const speedK = state.phase === 'play' && state.time <= 10 ? 1.2 : 1;
 
   // water
   for(let i = 0; i < wpos.count; i++){
@@ -1572,13 +1577,13 @@ function frame(){
     if(s.mood === 'spin'){ s.spinT -= dt; if(s.spinT <= 0){ s.yawV += (Math.random() < .5 ? -1 : 1) * rnd(13, 16); s.spinT = rnd(3, 6); } }
     // flee: gentle accelerations away from the hook, stronger when it is coming down
     const px = s.duck.position.x, pz = s.duck.position.z, dd = Math.hypot(px - H.x, pz - H.z);
-    const threat = H.state === 'down' ? 1 : H.state === 'idle' ? .3 : 0;
-    if(threat && dd < 1.2 && s.grow >= 1){
+    const threat = H.state === 'down' ? .55 : 0;   // only a falling hook startles them, and not too much
+    if(threat && dd < .95 && s.grow >= 1){
       const tx = Math.cos(s.a), tz = -Math.sin(s.a), dir = Math.sign((px - H.x) * tx + (pz - H.z) * tz) || 1;
-      const k = threat * s.skit * (1 - dd / 1.2), lr = L.r + s.fr;
+      const k = threat * s.skit * (1 - dd / .95), lr = L.r + s.fr;
       s.fa += dir * k * 4.2 * dt / lr;
       s.frv += Math.sign(lr - Math.hypot(H.x, H.z)) * k * 2 * dt;
-      if(!s.scared && threat === 1 && k > .3){ s.scared = true; s.hop = .3; }
+      if(!s.scared && k > .2){ s.scared = true; s.hop = .3; }
     } else if(dd > 1.5) s.scared = false;
     // integrate: water drag on lane speed, a damped spring pulls each duck back into its lane
     s.fa = clampN(s.fa, 1.1) * Math.exp(-1.1 * dt);
