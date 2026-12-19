@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Duck Duck Catch!</title>
-<meta name="claude:search" content="Duck Duck Catch! 귤과 얼음을 테마로 한 실사풍 3D 오리 낚시 게임. 셰프, 경찰, 소방관, 해적, 마법사, 우주비행사, 왕, 셀럽 등 직업 옷에 캣아이 선글라스와 반짝이 보석으로 꾸민 셀럽 스타일 고무 오리. 오리마다 서로 다른 색과 물방울, 줄무늬, 체크, 하트, 데이지, 물결 같은 부드러운 무늬가 랜덤으로 입혀진 채 얼음물 수조를 떠다닌다. 바늘로 머리 위 고리를 걸어 60초 동안 점수를 모은다. 멋진 직업일수록 점수가 높고 도둑 오리, 떠다니는 귤, 헛손질은 감점이며, 점수판과 결과는 영수증 모양이다. 카니발 오리 건지기 게임과 비슷하다.">
+<meta name="claude:search" content="Duck Duck Catch! 귤과 얼음을 테마로 한 실사풍 3D 오리 낚시 게임. 셰프, 경찰, 소방관, 해적, 마법사, 우주비행사, 왕, 셀럽 등 직업 옷에 캣아이 선글라스와 반짝이 보석으로 꾸민 셀럽 스타일 고무 오리. 오리마다 서로 다른 색과 물방울, 줄무늬, 체크, 하트, 데이지, 물결 같은 부드러운 무늬가 랜덤으로 입혀진 채 얼음물 수조를 떠다닌다. 바늘로 머리 위 고리를 걸어 40초 동안 점수를 모은다. 멋진 직업일수록 점수가 높고 도둑 오리, 떠다니는 귤, 헛손질은 감점이며, 점수판과 결과는 영수증 모양이다. 카니발 오리 건지기 게임과 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Nanum+Gothic+Coding:wght@400;700&family=IBM+Plex+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -141,7 +141,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 <div id="fx" aria-hidden="true"></div>
 <div id="rcpt">
   <div class="rt">DUCK DUCK CATCH!</div>
-  <div class="ln"><span>남은 시간</span><span class="d"></span><span id="rtime">1:00</span></div>
+  <div class="ln"><span>남은 시간</span><span class="d"></span><span id="rtime">0:40</span></div>
   <hr>
   <ol id="rlist"></ol>
   <hr>
@@ -1224,7 +1224,7 @@ music.paint();
 addEventListener('keydown', e => { if((e.key === 'm' || e.key === 'M') && !e.repeat) music.toggle(); });
 addEventListener('pointerdown', () => audio(), {once:true});
 // ================= game state =================
-const GAME_TIME = 60;
+const GAME_TIME = 40;
 const state = {phase:'ready', score:0, time:GAME_TIME, combo:0, maxCombo:0, lastCatch:-9, best:0, round:{}};
 function load(){ try{ return JSON.parse(localStorage.getItem('duckfish-v2') || '{}'); }catch(e){ return {}; } }
 function save(){ try{ localStorage.setItem('duckfish-v2', JSON.stringify({best:state.best})); }catch(e){} }
@@ -1411,7 +1411,7 @@ function receiptPNG(r){
   };
   center('DUCK DUCK', `800 64px "Inter Tight", Arial, sans-serif`, ink, y); y += 64;
   center('CATCH!', `800 64px "Inter Tight", Arial, sans-serif`, ink, y); y += 48;
-  center(r.stamp + ' · 60초', `400 22px ${mono}`, 'rgba(26,26,26,.6)', y); y += 34; hr();
+  center(r.stamp + ' · ' + GAME_TIME + '초', `400 22px ${mono}`, 'rgba(26,26,26,.6)', y); y += 34; hr();
   if(r.nb){ g.save(); g.translate(rr - 66, T + 190); g.rotate(.16); g.strokeStyle = TAN; g.lineWidth = 5; g.strokeRect(-70, -28, 140, 56); g.font = `800 30px ${kr}`; g.fillStyle = TAN; g.textAlign = 'center'; g.fillText('신기록', 0, 11); g.restore(); }
   if(r.rows.length) for(const x of r.rows) row(`${x.name} ×${x.n}`, sgn(x.p), {chip:x.col});
   else { center('낚은 오리가 없어요', `400 24px ${mono}`, 'rgba(26,26,26,.6)', y); y += 46; }
@@ -1485,7 +1485,7 @@ function endGame(){
     rows:ALL.filter(j => state.round[j.id]).sort((a, b) => state.round[b.id].p - state.round[a.id].p).map(j => ({name:j.name, n:state.round[j.id].n, p:state.round[j.id].p, col:j.body}))};
   setTimeout(() => {
     $('card').className = 'card receipt';
-    $('card').innerHTML = `<section>${nb ? '<div class="stamp">신기록</div>' : ''}<div class="rt">DUCK DUCK<br>CATCH!</div><div class="c">${stamp} · 60초</div><hr>${lines}<hr>
+    $('card').innerHTML = `<section>${nb ? '<div class="stamp">신기록</div>' : ''}<div class="rt">DUCK DUCK<br>CATCH!</div><div class="c">${stamp} · ${GAME_TIME}초</div><hr>${lines}<hr>
     <div class="ln"><span>낚은 오리</span><span class="d"></span><span>${caught}마리</span></div>
     <div class="ln"><span>최고 콤보</span><span class="d"></span><span>${state.maxCombo}콤보</span></div>
     <div class="ln"><span>최고 기록</span><span class="d"></span><span>${state.best}</span></div><hr>
