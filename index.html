@@ -77,7 +77,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 #pop .pd{width:min(340px,70vw);aspect-ratio:1;animation:popIn 3.6s cubic-bezier(.2,.9,.3,1.2) both}
 #pop .pd canvas{width:100%!important;height:100%!important;display:block;transform-origin:50% 45%}
 #pop .sb{position:relative;margin-top:-14px;max-width:min(86vw,460px);word-break:keep-all;white-space:pre-line;background:#fff;color:#2b2b30;font:800 clamp(20px,5.4vw,30px)/1.15 "Inter Tight","IBM Plex Sans KR",system-ui,sans-serif;
-  padding:12px 22px 14px;border-radius:22px;box-shadow:0 0 0 3px #2b2b30,0 10px 30px rgba(0,0,0,.18);text-align:center;letter-spacing:-.01em;animation:sbIn 3.6s ease both}
+  padding:26px 40px 28px;border-radius:50%;min-width:min(240px,70vw);box-shadow:0 0 0 3px #2b2b30,0 10px 30px rgba(0,0,0,.18);text-align:center;letter-spacing:-.01em;animation:sbIn 3.6s ease both}
 #pop .sb::before{content:"";position:absolute;left:50%;top:-11px;width:18px;height:18px;margin-left:-9px;background:#fff;transform:rotate(45deg);box-shadow:-3px -3px 0 0 #2b2b30}
 #pop .sb small{display:block;white-space:normal;font-size:.52em;font-weight:700;color:#ff8a1f;margin-top:4px;letter-spacing:.04em}
 @keyframes popIn{0%{transform:translateY(60vh) scale(.3)}16%{transform:translateY(0) scale(1.08)}24%{transform:scale(.97)}30%{transform:scale(1)}86%{transform:scale(1);opacity:1}100%{transform:translateY(-4vh) scale(.9);opacity:0}}
@@ -1416,37 +1416,37 @@ function mountTodayDuck(td, host){
 }
 // ---------- after the shutter: today's duck pops out, winks and quacks a goodbye ----------
 // what each job says when it pops out: [speech bubble, spoken English line]
-const POP_LINES = {
-  basic:['꽥! 오늘도 야르?', 'Yarr! Have a good day!'],
-  detective:['꽥… 너는 너무 많은 것을 알고 있어', 'You know too much!'],
-  king:['꽥. 죽어주던가 아니면 평생을 함께 하는 방법밖에 없을 듯', 'Stay with me forever!'],
-  builder:['꽥! 오늘도 갓생 공사 중 🚧', 'Building my best life!'],
-  farmer:['꽥꽥 오늘 운세 완전 럭키비키잖아 🍀', 'So lucky!'],
-  chef:['꽥! 오늘 하루 맛도리 그 잡채', 'Totally delicious day!'],
-  police:['꽥! 도파민 과다 복용 단속 나왔습니다', 'Too much fun! You are under arrest!'],
-  doctor:['꽥… 처방: 오늘은 그냥 누워 있기', 'Doctor says, just chill!'],
-  firefighter:['꽥!! 오늘 폼 미쳤다 🔥', 'You are on fire!'],
-  gyul:['꽥! 귤 까먹듯 걱정도 까먹자 🍊', 'Stay juicy!'],
-  painter:['꽥~ 오늘 하루 감성 한 스푼', 'Add a little vibe!'],
-  wizard:['꽥! 알잘딱깔센 마법 걸어 둠 ✨', 'Magic, done right!'],
-  astronaut:['꽥꽥 우주 최강 텐션 가보자고 🚀', "Let's go!"],
-  surfer:['꽥~ 중꺾마, 파도는 또 와 🌊', 'Never give up!'],
-  dj:['꽥꽥 도파민 풀충전 완료', 'Dopamine fully charged!'],
-  celeb:[['꽥♡ 오늘도 내가 나를 너무 좋아함', 'Love yourself!'], ['꽥. 얼씨구.\n그놈의 사랑, 사랑.\n질린다 진짜.', 'Love, love, love. So over it!']],
-  lifeguard:['꽥! 너 T야? 쉬엄쉬엄 해', 'Take it easy!'],
-  barista:['꽥 아아 한 잔 수혈 완료 ☕', 'Coffee first!'],
-  rockstar:['꽥!!! 킹받는 하루 찢어 버려', 'Rock your day!'],
-  florist:['꽥~ 오히려 좋아, 꽃길만 걷자 🌸', 'Only flower roads!'],
-  tennis:['꽥! 오늘도 나이스 샷, 럭키비키', 'Ace your day!'],
-  monk:['꽥… 모든 것은 지나간다. 킹받음도', 'Let it go.'],
-  goth:[['꽥… 오늘도 어둠이 나를 부른다 🖤', 'The darkness calls me.'], ['꽥. 흑화했음. 근데 귀여움', 'Dark, but still cute.']],
-  douyin:[['꽥. 난 그냥 혼자 살려고', 'I just wanna live alone.'], ['꽥♡ 오늘도 필터 없이 예쁨', 'No filter needed!']],
-  punk:['꽥!! 규칙? 그거 먹는 거임?', 'Rules? Never heard of them!'],
-  missionary:['꽥~ 오늘 하루도 축복해요 🙏', 'Bless your day!'],
-  cowboy:['꽥. 이 연못은 내가 접수한다 🤠', 'Yeehaw!'],
-  pilot:['꽥! 오늘 텐션 고도 3만 피트 ✈️', 'Ready for takeoff!'],
-  explorer:['꽥… 오늘의 도파민 탐험 시작', 'Adventure awaits!'],
-  ballerina:['꽥~ 우아하게 킹받는 중 🩰', 'Stay graceful!'],
+const POP_LINES = {   // each job has a few, one is picked at random
+  basic:[['꽥! 오늘도 야르?', 'Yarr! Have a good day!'], ['꽥. 취향 한 번 참.', 'What a taste.']],
+  detective:[['꽥… 너는 너무 많은 것을 알고 있어', 'You know too much!'], ['꽥. 회피해.\n모르는 일, 보지 않음.', 'Avoid. I saw nothing.']],
+  king:[['꽥. 죽어주던가 아니면 평생을 함께 하는 방법밖에 없을 듯', 'Stay with me forever!'], ['꽥. 해산하지 마.\n계속 봐.', 'Do not leave. Keep watching.']],
+  celeb:[['꽥♡ 오늘도 내가 나를 너무 좋아함', 'Love yourself!'], ['꽥. 얼씨구.\n그놈의 사랑, 사랑.\n질린다 진짜.', 'Love, love, love. So over it!'], ['꽥? 뭐? 귀여워서\n하나도 안 들렸어', 'Sorry, too cute to hear you.']],
+  goth:[['꽥… 오늘도 어둠이 나를 부른다 🖤', 'The darkness calls me.'], ['꽥. 흑화했음. 근데 귀여움', 'Dark, but still cute.'], ['꽥. 가끔, 아주 가끔은\n나도 밖에 나갈 때가 있다.', 'Sometimes, I go outside.']],
+  douyin:[['꽥. 난 그냥 혼자 살려고', 'I just wanna live alone.'], ['꽥♡ 오늘도 필터 없이 예쁨', 'No filter needed!'], ['꽥. 넌 진심으로 좋아하면\n도망치는구나?', 'You run when it gets real?']],
+  punk:[['꽥!! 규칙? 그거 먹는 거임?', 'Rules? Never heard of them!'], ['꽥. 한결같이 발전도 없고\n싸가지도 없는 모습\n멋지다.', 'Never changing. Respect.']],
+  painter:[['꽥꽥! 오늘을 예쁘게 칠해 봐', 'Paint your day bright!'], ['꽥. 오늘로\n종지부를 찍는군요.', 'Today, it ends.']],
+  builder:[['꽥! 오늘도 갓생 공사 중 🚧', 'Building my best life!'], ['꽥. 자처한 등신 짓이다.', 'I did this to myself.']],
+  monk:[['꽥… 모든 것은 지나간다. 킹받음도', 'Let it go.'], ['꽥. 이제 이깟 사소한 불운쯤은\n놀랍지도 않다.', 'Bad luck? Not even surprised.']],
+  lifeguard:[['꽥! 너 T야? 쉬엄쉬엄 해', 'Take it easy!'], ['꽥. 생각이 많아지면\n용기를 잃는 법', 'Overthinking kills courage.']],
+  doctor:[['꽥… 처방: 오늘은 그냥 누워 있기', 'Doctor says, just chill!'], ['꽥. 건강해져서,\n새로운 사랑을 해.', 'Get well, and love again.']],
+  rockstar:[['꽥!!! 킹받는 하루 찢어 버려', 'Rock your day!'], ['꽥. 님 이상한 말만 하고\n재미없어요\n언팔할게요', 'Unfollowing you.']],
+  chef:[['꽥! 오늘 하루 맛도리 그 잡채', 'Totally delicious day!'], ['꽥. 아이고, 내가 또\n주둥이로 명줄을 재촉하네.', 'My mouth will be the end of me.']],
+  farmer:[['꽥꽥 오늘 운세 완전 럭키비키잖아 🍀', 'So lucky!'], ['꽥. 확률이 0%인 데서\n어떻게든 로맨스를 찾는 사람', 'Finding romance at zero percent.']],
+  wizard:[['꽥! 알잘딱깔센 마법 걸어 둠 ✨', 'Magic, done right!'], ['꽥. 나약한 정신에\n마법소녀가 깃든다', 'Weak minds attract magical girls.']],
+  dj:[['꽥꽥 도파민 풀충전 완료', 'Dopamine fully charged!'], ['꽥. 그렇다.\n나는… 얼굴에 약하다.', 'Yes. I am weak for a pretty face.']],
+  explorer:[['꽥… 오늘의 도파민 탐험 시작', 'Adventure awaits!'], ['꽥. 가장 가고 싶은 나라는?\n하늘나라', 'Next stop? Heaven.']],
+  ballerina:[['꽥~ 우아하게 킹받는 중 🩰', 'Stay graceful!'], ['꽥. 거짓말같이\n남자친구 등장.', 'And then, a boyfriend appears.']],
+  cowboy:[['꽥. 이 연못은 내가 접수한다 🤠', 'Yeehaw!'], ['꽥. ㅋㅋ 이게 웬 떡,\n연하남 개꿀~', 'Lucky me!']],
+  tennis:[['꽥! 오늘도 나이스 샷, 럭키비키', 'Ace your day!'], ['꽥. 바보균 옮을까 두렵다.\n그냥 무시해야지.', 'Ignoring you. Dumb is contagious.']],
+  surfer:[['꽥~ 중꺾마, 파도는 또 와 🌊', 'Never give up!'], ['꽥. 사랑이 하고 싶어요.', 'I want to fall in love.']],
+  barista:[['꽥 아아 한 잔 수혈 완료 ☕', 'Coffee first!'], ['꽥. 대체 뭐 때문에\n갈수록 지능이\n떨어지는 거야….?', 'Why am I getting dumber?']],
+  astronaut:[['꽥꽥 우주 최강 텐션 가보자고 🚀', "Let's go!"], ['꽥. 세상에서 가장\n다정하게 달래줄 거야.', 'I will comfort you, gently.']],
+  gyul:[['꽥! 귤 까먹듯 걱정도 까먹자 🍊', 'Stay juicy!'], ['꽥. 귀엽다고 느끼는 것부터가\n사랑의 시작이에요!', 'Cute is where love begins!']],
+  police:[['꽥! 도파민 과다 복용 단속 나왔습니다', 'Too much fun! You are under arrest!'], ['꽥. 너 귀엽네 어디 살아?\n카톡 아이디 알려 줄래?', 'Cute. Where do you live?']],
+  firefighter:[['꽥!! 오늘 폼 미쳤다 🔥', 'You are on fire!'], ['꽥. 살려 줘', 'Save me!']],
+  florist:[['꽥~ 오히려 좋아, 꽃길만 걷자 🌸', 'Only flower roads!'], ['꽥… 내가 언니를\n좋아하는 이 마음은…', 'This feeling I have for you…']],
+  pilot:[['꽥! 오늘 텐션 고도 3만 피트 ✈️', 'Ready for takeoff!'], ['꽥. 안녕히 잘 지내세요.', 'Farewell. Take care.']],
+  missionary:[['꽥~ 오늘 하루도 축복해요 🙏', 'Bless your day!'], ['꽥. …왜 우리\n결혼 안 하지?', 'Why are we not married?']],
 };
 let popR = null, popScene = null, popCam = null, popDuck = null, popRaf = 0, popTimer = 0;
 function duckPop(td){
