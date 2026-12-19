@@ -72,6 +72,17 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 #flash.go{animation:flash .3s ease-out}
 #flash.shot{z-index:60;animation:shot .8s ease-out}
+#pop{position:fixed;inset:0;z-index:61;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#pop[hidden]{display:none}
+#pop .pd{width:min(340px,70vw);aspect-ratio:1;animation:popIn 2.7s cubic-bezier(.2,.9,.3,1.2) both}
+#pop .pd canvas{width:100%!important;height:100%!important;display:block}
+#pop .sb{position:relative;margin-top:-14px;background:#fff;color:#2b2b30;font:800 clamp(20px,5.4vw,30px)/1.15 "Inter Tight","IBM Plex Sans KR",system-ui,sans-serif;
+  padding:12px 22px 14px;border-radius:22px;box-shadow:0 0 0 3px #2b2b30,0 10px 30px rgba(0,0,0,.18);text-align:center;letter-spacing:-.01em;animation:sbIn 2.7s ease both}
+#pop .sb::before{content:"";position:absolute;left:50%;top:-11px;width:18px;height:18px;margin-left:-9px;background:#fff;transform:rotate(45deg);box-shadow:-3px -3px 0 0 #2b2b30}
+#pop .sb small{display:block;font-size:.52em;font-weight:700;color:#ff8a1f;margin-top:4px;letter-spacing:.04em}
+@keyframes popIn{0%{transform:translateY(60vh) scale(.3)}16%{transform:translateY(0) scale(1.08)}24%{transform:scale(.97)}30%{transform:scale(1)}86%{transform:scale(1);opacity:1}100%{transform:translateY(-4vh) scale(.9);opacity:0}}
+@keyframes sbIn{0%,18%{transform:scale(0) rotate(-6deg);opacity:0}26%{transform:scale(1.1) rotate(-3deg);opacity:1}32%{transform:scale(1) rotate(-3deg)}86%{opacity:1}100%{opacity:0;transform:scale(.95) rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){#pop .pd,#pop .sb{animation-duration:2.7s;animation-timing-function:linear}}
 @keyframes shot{0%{opacity:0}6%{opacity:1}28%{opacity:1}100%{opacity:0}}
 @keyframes flash{0%{opacity:.4}100%{opacity:0}}
 #mute{position:fixed;right:16px;bottom:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(251,248,243,.9);color:#2b2b30;font:700 18px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(20,30,40,.12);z-index:5}
@@ -139,6 +150,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 </div>
 <div id="combo"></div>
 <div id="flash"></div>
+<div id="pop" hidden aria-live="polite"><div class="pd" id="popd"></div><div class="sb">꽥꽥! Have a good day!<small>오늘도 좋은 하루 🦆</small></div></div>
 <div id="vig"></div>
 <div id="banner"></div>
 <div id="toast"></div>
@@ -1296,6 +1308,54 @@ function mountTodayDuck(td, host){
     miniDuck.rotation.y = -.5; spin();
   }catch(e){ host.remove(); }
 }
+// ---------- after the shutter: today's duck pops out, winks and quacks a goodbye ----------
+let popR = null, popScene = null, popCam = null, popDuck = null, popRaf = 0, popTimer = 0;
+function duckPop(td){
+  const box = $('pop'); if(!box || !td) return;
+  try{
+    if(!popR){
+      popR = new THREE.WebGLRenderer({antialias:true, alpha:true});
+      popR.setPixelRatio(Math.min(devicePixelRatio, 2)); popR.setSize(340, 340);
+      popR.outputEncoding = renderer.outputEncoding; popR.toneMapping = renderer.toneMapping; popR.toneMappingExposure = 1.05;
+      popScene = new THREE.Scene();
+      popScene.add(new THREE.HemisphereLight('#ffffff', '#f2c9a0', .95));
+      const key = new THREE.DirectionalLight('#fff4e6', 1.6); key.position.set(3, 3, 2); popScene.add(key);
+      const rim = new THREE.DirectionalLight('#9bd8fc', .6); rim.position.set(-2, 1.5, -2); popScene.add(rim);
+      popCam = new THREE.PerspectiveCamera(30, 1, .1, 20); popCam.position.set(2.5, .85, .75); popCam.lookAt(.05, .45, 0);
+      $('popd').appendChild(popR.domElement);
+    }
+    if(popDuck) popScene.remove(popDuck);
+    popDuck = proto(td.job, td.pat, td.col).clone();
+    popDuck.children = popDuck.children.filter(c => c.material !== stemMat && c.material !== ringMat && c.material !== ringBad);
+    popScene.add(popDuck);
+  }catch(e){ return; }
+  // the eye nearest the camera does the wink (and its shine hides while it is shut)
+  const eye = popDuck.children.find(c => c.geometry === G.eye && c.position.z > 0);
+  const shine = popDuck.children.find(c => c.material === eyeW && c.position.z > 0);
+  box.hidden = false;
+  const kids = [...box.children]; kids.forEach(k => { k.style.animation = 'none'; void k.offsetWidth; k.style.animation = ''; });
+  quack(1.15, .42); quack(1.3, .62);
+  try{
+    if('speechSynthesis' in window){
+      const u = new SpeechSynthesisUtterance('Have a good day!'); u.lang = 'en-US'; u.pitch = 1.9; u.rate = 1.15; u.volume = .9;
+      setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 900);
+    }
+  }catch(e){}
+  const t0 = performance.now(); cancelAnimationFrame(popRaf); clearTimeout(popTimer);
+  const tick = now => {
+    const s = (now - t0) / 1000;
+    popDuck.rotation.y = -.15 + Math.sin(s * 3) * .12;
+    popDuck.rotation.z = Math.sin(s * 5.5) * .06 * Math.max(0, 1 - s / 2);
+    popDuck.position.y = Math.abs(Math.sin(s * 6)) * .05 * Math.max(0, 1 - s / 1.6);
+    const w = s > .75 && s < 1.25 ? Math.sin((s - .75) / .5 * Math.PI) : 0;   // wink: shut and open again
+    if(eye) eye.scale.y = 1 - w * .9;
+    if(shine) shine.visible = w < .3;
+    popR.render(popScene, popCam);
+    if(s < 2.8) popRaf = requestAnimationFrame(tick);
+  };
+  popRaf = requestAnimationFrame(tick);
+  popTimer = setTimeout(() => { box.hidden = true; }, 2750);
+}
 // ---------- save the receipt as a PNG (drawn on a canvas, no libraries) ----------
 let lastReceipt = null, claudeDl = null;
 const inClaude = !!(window.claude && window.claude.use);
@@ -1357,6 +1417,7 @@ function saveReceipt(){
   const btn = $('save'); if(btn) btn.textContent = '찰칵!';
   audio(); sfx.shutter();
   const fl = $('flash'); fl.className = ''; void fl.offsetWidth; fl.className = 'shot';
+  setTimeout(() => duckPop(lastReceipt.td), 180);
   document.fonts.ready.then(() => {
     const c = receiptPNG(lastReceipt);
     c.toBlob(async blob => {
