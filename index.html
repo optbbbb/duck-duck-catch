@@ -697,7 +697,27 @@ const JOBS = [
     const bead = std('#6b3f22', .5);
     for(let i = 0; i < 18; i++){ const a = i / 18 * Math.PI * 2; mk(g, G.sph(.022, 10), bead, HX - .03 + Math.cos(a) * .18, .43 - (Math.cos(a) > 0 ? Math.cos(a) * .05 : 0), Math.sin(a) * .18); }
     mk(g, G.sph(.034, 12), std('#a3122c', .5), HX + .17, .37, 0);
-  }},  {id:'painter', name:'화가', body:'#f5d0a9', pts:40, w:9, hat(g){
+  }},
+  {id:'douyin', name:'도우인', body:'#fff1f4', pts:50, w:8, fixed:true, hat(g){
+    // douyin makeup duck: rosy blush, glitter star by the eye, fluffy cat-ear headband, phone with a ring light
+    const blush = phys('#ff8fb1', .6, {transparent:true, opacity:.55, clearcoat:0});
+    for(const z of [-1, 1]){
+      mk(g, G.sph(.055, 16), blush, .33, .6, z * .155, 0, 0, 0, .35, .6, 1);
+      mk(g, new THREE.OctahedronGeometry(.017), phys('#fff3b0', .05, {metalness:.5, emissive:'#ffe27a', emissiveIntensity:.4}), .375, .625, z * .145);
+    }
+    const ear = phys('#ffc4d6', .4), inner = phys('#ff8fb1', .5);
+    mk(g, new THREE.TorusGeometry(.205, .016, 8, 36, Math.PI), phys('#ffc4d6', .35), HX - .03, .6, 0, 0, Math.PI / 2, 0);
+    for(const z of [-.12, .12]){
+      mk(g, new THREE.ConeGeometry(.06, .12, 4), ear, HX - .03, .8, z, 0, 0, 0, 1, 1, .5);
+      mk(g, new THREE.ConeGeometry(.035, .08, 4), inner, HX - .015, .79, z, 0, 0, 0, 1, 1, .4);
+    }
+    const ph = new THREE.Group(); ph.position.set(.18, .36, .36); ph.rotation.set(-.2, -.5, .25); g.add(ph);
+    mk(ph, new THREE.BoxGeometry(.085, .16, .012), phys('#1d1d22', .2), 0, 0, 0);
+    mk(ph, new THREE.BoxGeometry(.075, .145, .002), phys('#ffd6e4', .1, {emissive:'#ffd6e4', emissiveIntensity:.5}), 0, 0, .007);
+    mk(ph, new THREE.TorusGeometry(.075, .012, 8, 30), phys('#ffffff', .2, {emissive:'#ffffff', emissiveIntensity:.8}), 0, .16, -.01);
+    mk(ph, G.cyl(.006, .006, .09, 6), phys('#dfe3e8', .2, {metalness:.8}), 0, .095, -.01);
+  }},
+  {id:'painter', name:'화가', body:'#f5d0a9', pts:40, w:9, hat(g){
     const beret = std('#2b2b30', .85);
     mk(g, G.sph(.2, 28), beret, HX - .03, .815, 0, 0, 0, .28, 1.25, .36, 1.2);
     mk(g, G.cyl(.014, .01, .05, 8), beret, HX - .05, .885, 0);
@@ -1420,6 +1440,7 @@ const POP_LINES = {
   tennis:['꽥! 오늘도 나이스 샷, 럭키비키', 'Ace your day!'],
   monk:['꽥… 모든 것은 지나간다. 킹받음도', 'Let it go.'],
   goth:[['꽥… 오늘도 어둠이 나를 부른다 🖤', 'The darkness calls me.'], ['꽥. 흑화했음. 근데 귀여움', 'Dark, but still cute.']],
+  douyin:[['꽥. 난 그냥 혼자 살려고', 'I just wanna live alone.'], ['꽥♡ 오늘도 필터 없이 예쁨', 'No filter needed!']],
   punk:['꽥!! 규칙? 그거 먹는 거임?', 'Rules? Never heard of them!'],
   missionary:['꽥~ 오늘 하루도 축복해요 🙏', 'Bless your day!'],
   cowboy:['꽥. 이 연못은 내가 접수한다 🤠', 'Yeehaw!'],
