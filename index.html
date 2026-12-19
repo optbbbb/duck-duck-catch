@@ -1229,7 +1229,9 @@ function mountTodayDuck(td, host){
   }catch(e){ host.remove(); }
 }
 // ---------- save the receipt as a PNG (drawn on a canvas, no libraries) ----------
-let lastReceipt = null;
+let lastReceipt = null, claudeDl = null;
+const inClaude = !!(window.claude && window.claude.use);
+if(inClaude) window.claude.use('downloads').then(d => { claudeDl = d; const b = $('save'); if(b) b.hidden = !d; }).catch(() => {});
 function receiptPNG(r){
   const W = 760, PAD = 56, mono = '"Nanum Gothic Coding", ui-monospace, monospace', kr = '"IBM Plex Sans KR", system-ui, sans-serif';
   const H = 880 + r.rows.length * 46 + (r.td ? 470 : 0);
@@ -1289,16 +1291,22 @@ function saveReceipt(){
     const c = receiptPNG(lastReceipt);
     c.toBlob(async blob => {
       const name = `duck-duck-catch-${lastReceipt.score}.png`, file = new File([blob], name, {type:'image/png'});
-      let shared = false;
-      if(matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[file]})){
-        try{ await navigator.share({files:[file], title:'DUCK DUCK CATCH!'}); shared = true; }catch(e){ shared = e && e.name === 'AbortError'; }
+      let msg = '저장했어요 ✓';
+      if(claudeDl){   // inside the Claude artifact viewer: the platform handles the save
+        try{ await claudeDl.save({filename:name, data:blob}); }
+        catch(e){ msg = e && e.code === 'declined' ? '저장 취소' : e && e.code === 'rate_limited' ? '잠시 후 다시' : '저장할 수 없어요'; }
+      } else {
+        let shared = false;
+        if(matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[file]})){
+          try{ await navigator.share({files:[file], title:'DUCK DUCK CATCH!'}); shared = true; }catch(e){ shared = e && e.name === 'AbortError'; }
+        }
+        if(!shared){
+          const url = URL.createObjectURL(blob), a = document.createElement('a');
+          a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }
       }
-      if(!shared){
-        const url = URL.createObjectURL(blob), a = document.createElement('a');
-        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-      }
-      if(btn) btn.textContent = '저장했어요 ✓';
+      if(btn) btn.textContent = msg;
       setTimeout(() => { if(btn) btn.textContent = '영수증 저장'; }, 1800);
     }, 'image/png');
   });
@@ -1330,7 +1338,7 @@ function endGame(){
     <div class="tn"><i style="background:${td.col}"></i>${td.title}</div><div class="c">“${td.fortune}”</div>
     <div class="ln"><span>럭키 아이템</span><span class="d"></span><span>${td.lucky}</span></div></div>
     <div class="bar"></div><div class="c">감사합니다 · 또 낚으러 오세요</div><button id="save" class="ghost" type="button">영수증 저장</button><button id="go">다시 하기</button></section>`;
-    $('go').onclick = startGame; $('save').onclick = saveReceipt; $('panel').hidden = false;
+    $('go').onclick = startGame; $('save').onclick = saveReceipt; $('save').hidden = inClaude && !claudeDl; $('panel').hidden = false;
     mountTodayDuck(td, $('tview'));
     countUp($('final'), state.score);
     setTimeout(() => $('go') && $('go').focus(), 50);
