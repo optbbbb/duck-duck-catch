@@ -156,7 +156,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 <div id="banner"></div>
 <div id="toast"></div>
 <button id="mute" type="button" aria-label="배경음악 켜기/끄기 (M)" aria-pressed="true">♪</button>
-<div id="hint">바늘을 옮기고 클릭(손 떼기)이나 스페이스로 내려 고리를 거세요 · 귤과 헛손질은 감점</div>
+<div id="hint">바늘을 옮기고 휠을 굴려 내리세요 · 걸리면 휠을 계속 굴려 당겨 올리기 · 귤과 헛손질은 감점</div>
 <div id="panel"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1978,11 +1978,24 @@ function aim(e){
 }
 canvas.addEventListener('pointermove', aim);
 canvas.addEventListener('pointerdown', e => { audio(); aim(e); try{ canvas.setPointerCapture(e.pointerId); }catch(_){} });
-canvas.addEventListener('pointerup', e => { aim(e); drop(); });
-addEventListener('keydown', e => { if(e.code === 'Space' && state.phase === 'play'){ e.preventDefault(); drop(); } });
-function drop(){
+canvas.addEventListener('pointerup', e => { aim(e); if(e.pointerType !== 'mouse') drop('auto'); });   // mouse: the wheel drops and reels; touch keeps tap-to-drop
+addEventListener('keydown', e => { if(e.code === 'Space' && state.phase === 'play'){ e.preventDefault(); drop('auto'); } });
+// wheel: one roll drops the hook, then rolling reels a hooked duck up (any direction)
+let wheelAcc = 0, wheelT = 0;
+canvas.addEventListener('wheel', e => {
+  e.preventDefault(); audio();
+  const d = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : 1);
+  if(H.state === 'idle'){
+    if(performance.now() - wheelT > 260) wheelAcc = 0;
+    wheelT = performance.now(); wheelAcc += d;
+    if(wheelAcc >= 30){ wheelAcc = 0; drop('wheel'); }
+  } else if(H.state === 'up' && H.carry && !H.auto && !H.tang){
+    H.reel = Math.min(9, (H.reel || 0) + Math.min(d, 120) / 100 * 2.4);
+  }
+}, {passive:false});
+function drop(src){
   if(H.state !== 'idle') return;
-  H.state = 'down'; sfx.drop();
+  H.state = 'down'; sfx.drop(); H.auto = src !== 'wheel'; H.reel = 0;
   H.perfect = !!(lockS && lockS.duck && lockPulse < -.55);
   H.home = H.perfect;
   if(lockS && lockS.duck && !H.perfect){ ringWorld(lockS, lockP); H.home = Math.hypot(lockP.x - H.x, lockP.z - H.z) < .28; }
@@ -2166,7 +2179,8 @@ function frame(){
       }
     }
   } else if(H.state === 'up'){
-    H.y += (H.carry ? 4 : 5) * dt;
+    if(H.carry && !H.auto && !H.tang && state.phase === 'play'){ H.y += Math.min(H.reel, 9) * dt; H.reel *= Math.exp(-4 * dt); }   // wheel-reeled: rises only while you roll
+    else H.y += (H.carry ? 4 : 5) * dt;
     if(H.carry){
       const c = H.carry;
       if(H.tang) c.position.set(H.x + .08, H.y - .32, H.z);
