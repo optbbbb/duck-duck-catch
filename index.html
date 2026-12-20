@@ -1411,7 +1411,7 @@ mk(hook, G.sph(.075, 24), phys(TAN, .2), .08, .15, 0, 0, 0, 0, 1, 1.25, 1);
 mk(hook, G.cyl(.076, .076, .03, 24), phys('#ffffff', .2), .08, .15, 0);
 shadowed(hook); scene.add(hook);
 const marker = new THREE.Mesh(new THREE.RingGeometry(.2, .28, 48), new THREE.MeshBasicMaterial({color:TAN, transparent:true, opacity:.85, depthWrite:false}));
-marker.rotation.x = -Math.PI / 2; marker.position.y = .07; scene.add(marker);
+marker.rotation.x = -Math.PI / 2; marker.position.y = .07; marker.visible = false;   // no aim pointer: the hook itself is the pointer
 
 const HOOK_UP = 2.25;
 const H = {x:0, z:2.6, vx:0, vz:0, y:HOOK_UP, state:'idle', carry:null, slot:null, splashed:false, flying:null};
@@ -1976,7 +1976,7 @@ function aim(e){
     target.set(hitP.x * k, hitP.z * k);
   }
 }
-canvas.addEventListener('pointermove', aim);
+addEventListener('pointermove', aim);   // track the mouse even over the HUD
 canvas.addEventListener('pointerdown', e => { audio(); aim(e); try{ canvas.setPointerCapture(e.pointerId); }catch(_){} });
 canvas.addEventListener('pointerup', e => { aim(e); drop(); });
 addEventListener('keydown', e => { if(e.code === 'Space' && state.phase === 'play'){ e.preventDefault(); drop(); } });
@@ -2007,7 +2007,7 @@ function findLock(){
 // ================= catching =================
 const tmp = new THREE.Vector3();
 function tryCatch(){
-  let best = null, bd = .4;
+  let best = null, bd = .48;   // a little more forgiving
   for(const s of slots){
     if(!s.duck || s.grow < .9) continue;
     ringWorld(s, tmp);
@@ -2147,9 +2147,11 @@ function frame(){
     const pl = H.state === 'idle' ? 1.05 + lockPulse * .42 : .7; lockRing.scale.set(pl, pl, pl);
     lockRing.material.color.set(H.state === 'idle' && lockPulse < -.55 ? '#ffffff' : TAN);
   } else lockRing.visible = false;
-  if(H.state !== 'up'){ H.vx += (gx - H.x) * 110 * dt; H.vz += (gz - H.z) * 110 * dt; }   // snappy, no overshoot
-  const damp = Math.exp(-19 * dt);
-  H.vx *= damp; H.vz *= damp; H.x += H.vx * dt; H.z += H.vz * dt;
+  {   // the hook sits right under the mouse: a near-instant glide, no spring, follows in every state
+    const k = 1 - Math.exp(-45 * dt), nx = H.x + (gx - H.x) * k, nz = H.z + (gz - H.z) * k;
+    H.vx = (nx - H.x) / Math.max(dt, 1e-3); H.vz = (nz - H.z) / Math.max(dt, 1e-3);
+    H.x = nx; H.z = nz;
+  }
 
   if(H.state === 'down'){
     H.y -= 7.5 * dt;
@@ -2210,9 +2212,9 @@ function frame(){
   }
 
   hook.position.set(H.x, H.y, H.z);
-  hook.rotation.set(H.vz * .08, 0, -H.vx * .08);
+  hook.rotation.set(Math.max(-.5, Math.min(.5, H.vz * .06)), 0, Math.max(-.5, Math.min(.5, -H.vx * .06)));
   marker.position.x = target.x; marker.position.z = target.y;
-  marker.position.y = .45 + Math.sin(t * 2.6) * .04;   // the pointer floats a little above the water, bobbing gently
+
   marker.material.opacity = H.state === 'idle' ? .45 + Math.sin(t * 6) * .15 : .12;
 
   // rod: the tip hangs right above the hook; it lags, wobbles and bends like a real blank
