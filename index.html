@@ -743,15 +743,48 @@ const OUTFIT = {
   ninja:['robe', '#1d1d22', '#3a3a44'],
   mecha:['puffer', '#fbfbf8', '#ff4f3a'],
   voice:['hoodie', '#e9e2d4', '#ff8a1f'],
+  // subculture
+  jirai:['jacket', '#1d1d22', '#ff9cc6', {shirt:'#ffd1dc', bow:'#ff4fa8'}],
+  gyaru:['tee', '#ff5fa2', '#ffffff', {shine:true}],
+  academia:['vest', '#5a4632', '#c9b48a', {shirt:'#fffaf2', tie:'#3a2a20'}],
+  lolita:['robe', '#ffd1dc', '#ffffff', {jabot:true}],
+  gothpunk:['jacket', '#1d1a20', '#a3122c', {shirt:'#2b2b30', shine:true}],
+  visualkei:['coat', '#1d1a20', '#9b6bff', {shirt:'#a3122c', belt:'#1d1d22'}],
+  y2k:['tee', '#b9e6ff', '#ff9cc6', {shine:true}],
+  decora:['hoodie', '#ffe27a', '#7af0d4'],
+  egirl:['tee', '#2b2b30', '#ff9cc6'],
+  fairy:['robe', '#e6dcff', '#b9e6ff', {stars:true}],
+  // christmas
+  angel:['robe', '#fbfbf8', '#f2c14e'],
+  elf:['vest', '#2f8a4a', '#d9342b', {shirt:'#d9342b', belt:'#1d1d22'}],
+  caroler:['coat', '#7a1f2b', '#2f5d3a', {shirt:'#fffaf2'}],
+  skater:['puffer', '#fbfbf8', '#9fd8ff'],
 };
 // a stripe of cloth hugging the body at height y (for mime tees etc.)
 function stripeBand(g, mat, y, t = .013){ const r = .357, f = Math.sqrt(Math.max(0, 1 - Math.pow((y - .2) / (r * BY), 2))); mk(g, new THREE.TorusGeometry(r * f, t, 8, 60), mat, 0, y, 0, Math.PI / 2, 0, 0, BX, 1, 1); }
 // cat ears on top of the head
 function catEars(g, outer, inner){ for(const s of [-1, 1]){ mk(g, new THREE.ConeGeometry(.07, .13, 4), outer, HX - .03, .84, s * .11, s * .35, 0, 0); mk(g, new THREE.ConeGeometry(.04, .08, 4), inner, HX - .005, .83, s * .11, s * .35, 0, 0); } }
+// face paint: a thin decal hugging the head at (y, z): w/h are its half-size, roll turns it on the skin
+const decalGeo = new THREE.SphereGeometry(1, 18, 12), _px = new THREE.Vector3(1, 0, 0), _q = new THREE.Quaternion(), _qr = new THREE.Quaternion();
+function paint(g, mat, y, z, w, h, roll = 0, o = {}){
+  const R = .21 + (o.lift || 0), dy = y - HY, dx = Math.sqrt(Math.max(.0004, .0441 - dy * dy - z * z));
+  const n = new THREE.Vector3(dx, dy, z).normalize();
+  const m = new THREE.Mesh(o.geo || decalGeo, mat);
+  m.position.set(HX + n.x * (R + .001), HY + n.y * (R + .001), n.z * (R + .001));
+  _q.setFromUnitVectors(_px, n); _qr.setFromAxisAngle(_px, roll); m.quaternion.copy(_q).multiply(_qr);
+  m.scale.set(o.t || .005, h, w); g.add(m); return m;
+}
+// a cone sticking out from a point along a direction (spiky hair, horns)
+const _up = new THREE.Vector3(0, 1, 0);
+function spike(g, mat, x, y, z, dx, dy, dz, r, h){
+  const d = new THREE.Vector3(dx, dy, dz).normalize(), m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), mat);
+  m.position.set(x + d.x * h / 2, y + d.y * h / 2, z + d.z * h / 2); m.quaternion.setFromUnitVectors(_up, d); g.add(m); return m;
+}
+const blushMat = c => std(c || '#ffb3c7', .7);
 // headset band + cups over the head
 function headset(g, pad, cup){ mk(g, new THREE.TorusGeometry(.225, .018, 8, 40, Math.PI), pad, HX - .02, .6, 0, 0, Math.PI / 2, 0); for(const z of [-1, 1]){ mk(g, G.cyl(.07, .07, .05, 24), pad, HX - .02, .6, z * .22, Math.PI / 2, 0, 0); mk(g, G.cyl(.048, .048, .052, 20), cup, HX - .02, .6, z * .222, Math.PI / 2, 0, 0); } }
 const JOBS = [
-  {id:'basic', name:'기본 오리', body:'#ffd23f', pts:8, w:290, plain:true, hat(){}},
+  {id:'basic', name:'기본 오리', body:'#ffd23f', pts:8, w:360, plain:true, hat(){}},
   {id:'builder', name:'건설 인부', body:TAN, pts:10, w:16, hat(g){
     const y = phys('#ffd21f', .3);
     mk(g, G.hemi(.225), y, HX, .74, 0);
@@ -1299,6 +1332,218 @@ const JOBS = [
     mk(mc, new THREE.TorusGeometry(.07, .006, 6, 24), phys('#1d1d22', .3), -.07, .03, 0, 0, Math.PI / 2, 0);
     mk(mc, new THREE.CircleGeometry(.07, 24), phys('#1d1d22', .6, {transparent:true, opacity:.3, side:THREE.DoubleSide}), -.07, .03, 0, 0, Math.PI / 2, 0);
   }},
+  // ---------- subculture: each one wears its own face makeup ----------
+  {id:'jirai', name:'지뢰계', body:'#ffe3ec', fixed:true, pts:60, w:6, hat(g){
+    const blk = cloth('#1d1d22', .6), pk = cloth('#ff9cc6', .6);
+    for(const s of [-1, 1]){
+      paint(g, std('#ff6f97', .6), .628, s * .1, .045, .014);   // rosy tear-bags under the eyes
+      paint(g, blushMat(), .6, s * .142, .04, .026);
+      const rb = new THREE.Group(); rb.position.set(HX - .06, .8, s * .13); rb.rotation.x = s * .5; g.add(rb);
+      for(const k of [-1, 1]) mk(rb, G.sph(.05, 14), blk, 0, 0, k * .045, 0, 0, 0, .45, .7, 1);
+      mk(rb, G.sph(.02, 10), pk, 0, 0, 0);
+      mk(g, G.sph(.07, 14), cloth('#2b2b30', .8), HX - .13, .52, s * .2, 0, 0, 0, .7, 1.5, .7);   // twin tails
+    }
+    paint(g, phys('#9fd8ff', .1, {emissive:'#9fd8ff', emissiveIntensity:.4}), .596, .088, .011, .02);   // a single tear sticker
+    const hb = new THREE.Group(); hb.position.set(.3, .2, .42); g.add(hb);
+    const hm = phys('#ff9cc6', .2, {clearcoat:1});
+    for(const k of [-1, 1]) mk(hb, G.sph(.045, 14), hm, 0, .02, k * .035, 0, 0, 0, .6, 1, 1);
+    mk(hb, new THREE.ConeGeometry(.072, .08, 16), hm, 0, -.04, 0, Math.PI, 0, 0, .6, 1, 1);
+    mk(hb, new THREE.TorusGeometry(.05, .006, 6, 20, Math.PI), chrome, 0, .06, 0, 0, Math.PI / 2, 0);
+  }},
+  {id:'gyaru', name:'갸루', body:'#e3a36f', fixed:true, pts:50, w:7, hat(g){
+    const wht = std('#ffffff', .4), blk = std('#141217', .4);
+    for(const s of [-1, 1]){
+      paint(g, wht, .628, s * .1, .052, .02);   // white under-eye, ganguro style
+      for(let i = 0; i < 3; i++) paint(g, blk, .708, s * (.075 + i * .025), .004, .022, s * (-.4 + i * .3));   // big lashes
+      paint(g, blushMat('#ff7aa2'), .598, s * .148, .03, .02);
+      for(let i = 0; i < 5; i++){ const a = i * 1.2566; mk(g, G.sph(.022, 10), cloth(i % 2 ? '#ffd23f' : '#ff5fa2', .5), HX - .03 + Math.cos(a) * .03, .79 + Math.sin(a) * .03, s * .17); }
+    }
+    mk(g, G.sph(.2, 20), cloth('#f7d774', .85), HX - .11, .72, 0, 0, 0, .3, 1, .85, 1.15);   // big blonde blow-out
+    const ph = new THREE.Group(); ph.position.set(.32, .3, .42); ph.rotation.z = -.4; g.add(ph);
+    mk(ph, new THREE.BoxGeometry(.05, .13, .025), phys('#ff9cc6', .2, {clearcoat:1}), 0, 0, 0);
+    ['#ff4fa8', '#4f8bff', '#ffc21f', '#9b6bff'].forEach((c, i) => mk(ph, new THREE.OctahedronGeometry(.012), phys(c, .05, {emissive:c, emissiveIntensity:.3}), .03, -.05 - i * .02, 0));
+  }},
+  {id:'academia', name:'다크 아카데미아', body:'#efe6d6', pts:50, w:7, hat(g){
+    const fr = std('#8a5a30', .6);
+    for(const s of [-1, 1]){
+      mk(g, new THREE.TorusGeometry(.048, .007, 8, 24), phys('#c9a46a', .2, {metalness:.8}), .405, .665, s * .085, 0, Math.PI / 2, 0);
+      [[.615, .13], [.6, .116], [.626, .15], [.604, .148], [.59, .13]].forEach(([y, z]) => paint(g, fr, y, s * z, .006, .006));   // freckles
+    }
+    const bk = new THREE.Group(); bk.position.set(.32, .25, .4); bk.rotation.set(0, -.3, -.2); g.add(bk);
+    mk(bk, new THREE.BoxGeometry(.05, .17, .13), cloth('#5a2230', .6), 0, 0, 0);
+    mk(bk, new THREE.BoxGeometry(.042, .16, .12), std('#f2ead8', .8), .01, 0, 0);
+    mk(g, G.sph(.2, 24), cloth('#5b3d22', .9), HX - .05, .73, 0, 0, 0, .25, 1.05, .6, 1.08);
+    mk(g, G.cyl(.012, .016, .1, 10), std('#fbf6ec', .6), -.1, .5, .4);   // a candle
+    mk(g, new THREE.ConeGeometry(.012, .03, 8), phys('#ffb347', .3, {emissive:'#ffb347', emissiveIntensity:1}), -.1, .57, .4);
+  }},
+  {id:'lolita', name:'로리타', body:'#fff4f0', pts:60, w:6, hat(g){
+    const lace = cloth('#ffffff', .8), pk = cloth('#ffb3c7', .6);
+    for(const s of [-1, 1]){
+      paint(g, blushMat(), .6, s * .14, .046, .03);
+      paint(g, std('#ff7aa2', .5), .618, s * .1, .03, .01);
+      mk(g, G.sph(.075, 14), pk, HX - .04, .84, s * .12, 0, 0, 0, .5, .8, 1.3);
+    }
+    mk(g, G.sph(.03, 12), pk, HX - .04, .84, 0);
+    for(let i = 0; i < 9; i++){ const th = .35 + i * (Math.PI - .7) / 8; mk(g, G.sph(.028, 10), lace, HX - .06, .6 + .235 * Math.sin(th), .235 * Math.cos(th)); }
+    const pa = new THREE.Group(); pa.position.set(-.08, .55, .42); pa.rotation.set(.35, 0, .3); g.add(pa);
+    mk(pa, G.cyl(.006, .006, .5, 6), std('#ffffff', .4), 0, 0, 0);
+    mk(pa, new THREE.ConeGeometry(.24, .1, 12, 1, true), cloth('#ffd1dc', .6), 0, .27, 0);
+    mk(pa, new THREE.TorusGeometry(.24, .012, 6, 24), lace, 0, .22, 0, Math.PI / 2, 0, 0);
+  }},
+  {id:'gothpunk', name:'고스 펑크', body:'#d9d4de', fixed:true, beak:'#3a3040', pts:50, w:7, hat(g){
+    const blk = std('#141217', .5);
+    for(const s of [-1, 1]){
+      paint(g, std('#4a2a5c', .6), .668, s * .1, .058, .046);   // smoky shadow
+      paint(g, blk, .69, s * .152, .03, .006, s * .5);           // winged liner
+    }
+    for(let i = 0; i < 5; i++) spike(g, cloth('#a3122c', .6), HX - .12 + i * .06, .78, 0, (i - 2) * .25, 1, 0, .035, .15);   // mohawk
+    mk(g, new THREE.TorusGeometry(.17, .022, 8, 32), blk, HX - .05, .45, 0, Math.PI / 2, 0, .25);   // choker
+    for(const z of [-.08, .06]) mk(g, new THREE.TorusGeometry(.02, .004, 6, 14), chrome, fx(.3, z) + .01, .3, z, 0, Math.PI / 2, .6);   // safety pins
+  }},
+  {id:'visualkei', name:'비주얼계 밴드', body:'#f4f2f6', fixed:true, beak:'#5a3a66', pts:60, w:6, hat(g){
+    const blk = std('#141217', .5);
+    for(const s of [-1, 1]){ paint(g, blk, .668, s * .1, .062, .05); paint(g, blk, .7, s * .158, .036, .007, s * .6); }
+    paint(g, std('#a3122c', .4), .585, .118, .006, .04);   // a red streak like a tear
+    paint(g, phys('#9b6bff', .2, {emissive:'#9b6bff', emissiveIntensity:.5}), .6, -.14, .018, .018, .78, {geo:new THREE.OctahedronGeometry(1), t:.01});
+    const hair = cloth('#2b2b30', .8), tip = cloth('#9b6bff', .8);
+    for(let i = 0; i < 9; i++){ const a = -1.35 + i * .34; spike(g, i % 3 === 1 ? tip : hair, HX - .06, .72, 0, -.35, Math.cos(a), Math.sin(a), .05, .26); }
+    const gt = new THREE.Group(); gt.position.set(.25, .2, .42); gt.rotation.z = -.9; g.add(gt);   // a little guitar
+    mk(gt, G.sph(.07, 16), phys('#a3122c', .2, {clearcoat:1}), 0, 0, 0, 0, 0, 0, 1, 1.2, .3);
+    mk(gt, G.cyl(.012, .012, .26, 8), std('#2b2b30', .5), 0, .19, 0);
+  }},
+  {id:'y2k', name:'Y2K', body:'#e9f6ff', pts:50, w:7, hat(g){
+    const glit = phys('#ffffff', .1, {emissive:'#b9e6ff', emissiveIntensity:.7});
+    for(const s of [-1, 1]){
+      [[.63, .09], [.62, .11], [.636, .126], [.615, .135]].forEach(([y, z]) => paint(g, glit, y, s * z, .006, .006));   // glitter under the eyes
+      paint(g, blushMat('#ff9cc6'), .6, s * .142, .036, .022);
+      for(const k of [0, 1]){
+        const bf = new THREE.Group(); bf.position.set(HX - .03 - k * .07, .79 - k * .02, s * (.12 + k * .03)); g.add(bf);
+        for(const w of [-1, 1]) mk(bf, G.sph(.025, 10), phys(k ? '#7af0d4' : '#ff9cc6', .2, {clearcoat:1}), 0, 0, w * .022, 0, 0, 0, .4, 1, 1);
+      }
+    }
+    mk(g, new THREE.BoxGeometry(.04, .05, .3), phys('#ff9cc6', .05, {transparent:true, opacity:.6, clearcoat:1}), HX + .08, .8, 0, 0, 0, -.6);   // tinted shades pushed up
+    const ph = new THREE.Group(); ph.position.set(.32, .28, .42); ph.rotation.z = -.4; g.add(ph);
+    mk(ph, new THREE.BoxGeometry(.05, .065, .025), phys('#b9e6ff', .15, {clearcoat:1}), 0, .035, 0);
+    mk(ph, new THREE.BoxGeometry(.05, .065, .025), phys('#b9e6ff', .15, {clearcoat:1}), .02, -.03, 0, 0, 0, .5);
+  }},
+  {id:'decora', name:'데코라', body:'#fff6d6', pts:50, w:7, hat(g){
+    const cols = ['#ff5fa2', '#ffd23f', '#7af0d4', '#9b6bff', '#4f8bff', '#ff8a1f'];
+    for(let i = 0; i < 10; i++){ const z = -.15 + i * .033, y = .76 + Math.cos(z * 6) * .02; paint(g, phys(cols[i % 6], .3), y, z, .012, .028, (i - 4.5) * .2, {t:.014, lift:.004}); }   // a row of hair clips
+    for(const s of [-1, 1]){
+      paint(g, std(s > 0 ? '#ff9cc6' : '#7af0d4', .5), .6, s * .14, .036, .014, s * .5, {t:.008});   // plaster stickers on the cheeks
+      paint(g, phys('#ffd23f', .2, {emissive:'#ffd23f', emissiveIntensity:.4}), .64, s * .155, .012, .012, .78, {geo:new THREE.OctahedronGeometry(1), t:.008});
+    }
+    for(let i = 0; i < 4; i++) mk(g, new THREE.TorusGeometry(.05, .012, 6, 20), phys(cols[i], .3), .02 + i * .025, .32, .4, 0, .3, 0);   // stacked bangles
+  }},
+  {id:'egirl', name:'E걸', body:'#f2eefa', pts:50, w:7, hat(g){
+    const pk = std('#ff5f8f', .5);
+    for(const s of [-1, 1]) paint(g, blushMat('#ff9cc6'), .608, s * .115, .062, .02);   // blush swept across the nose
+    paint(g, pk, .614, .098, .011, .011); paint(g, pk, .614, .116, .011, .011); paint(g, pk, .6, .107, .012, .013, .78);   // drawn heart
+    for(const y of [.18, .3]) stripeBand(g, cloth('#ff9cc6', .6), y);
+    mk(g, new THREE.TorusGeometry(.17, .012, 6, 32), chrome, HX - .05, .44, 0, Math.PI / 2, 0, .25);
+    headset(g, cloth('#ff9cc6', .6), phys('#ffffff', .3));
+    catEars(g, cloth('#ff9cc6', .6), phys('#ffffff', .3));
+  }},
+  {id:'fairy', name:'요정계', body:'#f3eeff', pts:60, w:6, hat(g){
+    const wm = phys('#d9f2ff', .1, {transparent:true, opacity:.5, clearcoat:1, side:THREE.DoubleSide, emissive:'#b9e6ff', emissiveIntensity:.25});
+    for(const s of [-1, 1]){
+      mk(g, G.sph(.18, 18), wm, -.26, .5, s * .26, 0, s * .55, .5, 1, .6, .06);
+      mk(g, G.sph(.13, 18), wm, -.26, .3, s * .28, 0, s * .55, -.3, 1, .55, .06);
+      paint(g, blushMat('#d9b8ff'), .6, s * .14, .04, .026);
+      [[.64, .12], [.655, .135]].forEach(([y, z]) => paint(g, phys('#ffffff', .1, {emissive:'#ffffff', emissiveIntensity:.6}), y, s * z, .008, .008, .78, {geo:new THREE.OctahedronGeometry(1), t:.006}));
+    }
+    const cols = ['#ffd1dc', '#b9e6ff', '#fff3b0', '#d9b8ff'];
+    for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; mk(g, G.sph(.03, 10), cloth(cols[i % 4], .6), HX - .02 + Math.cos(a) * .17, .77, Math.sin(a) * .17); }   // flower crown
+  }},
+  // ---------- christmas ----------
+  {id:'rudolph', name:'루돌프', body:'#b5774a', fixed:true, pts:60, w:7, hat(g){
+    mk(g, G.sph(.045, 16), phys('#ff2a1f', .15, {emissive:'#ff2a1f', emissiveIntensity:.9}), .55, .57, 0);   // the glowing nose
+    const ant = std('#6b3f22', .7);
+    for(const s of [-1, 1]){
+      const a = new THREE.Group(); a.position.set(HX - .05, .77, s * .1); a.rotation.x = s * .35; g.add(a);
+      mk(a, G.cyl(.016, .022, .22, 8), ant, 0, .11, 0);
+      mk(a, G.cyl(.012, .014, .1, 8), ant, .04, .15, 0, 0, 0, -.8);
+      mk(a, G.cyl(.012, .014, .1, 8), ant, -.03, .19, 0, 0, 0, .8);
+      mk(g, G.sph(.05, 12), std('#a0683e', .6), HX - .05, .67, s * .21, 0, 0, 0, .5, 1.2, .4);
+      paint(g, blushMat('#ff8a8a'), .6, s * .14, .042, .026);
+    }
+    mk(g, new THREE.TorusGeometry(.17, .02, 8, 32), cloth('#d9342b', .6), HX - .05, .45, 0, Math.PI / 2, 0, .25);
+    mk(g, G.sph(.032, 12), gold, .36, .38, 0);
+  }},
+  {id:'snowman', name:'눈사람', body:'#fbfdff', fixed:true, pts:40, w:8, hat(g){
+    const coal = std('#1d1d22', .8);
+    mk(g, G.cyl(.13, .13, .18, 28), coal, HX - .02, .88, 0); mk(g, G.cyl(.21, .21, .02, 32), coal, HX - .02, .79, 0);
+    mk(g, G.cyl(.132, .132, .035, 28), cloth('#d9342b', .6), HX - .02, .815, 0);
+    for(const y of [.32, .2, .08]) mk(g, G.sph(.025, 10), coal, fx(y, 0, .353) + .01, y, 0);
+    mk(g, new THREE.TorusGeometry(.17, .04, 10, 32), cloth('#2f8a4a', .85), HX - .05, .45, 0, Math.PI / 2, 0, .25);
+    mk(g, new THREE.BoxGeometry(.03, .22, .07), cloth('#2f8a4a', .85), .2, .3, .17, 0, 0, -.2);
+    for(const s of [-1, 1]){ paint(g, blushMat(), .6, s * .14, .042, .026); mk(g, G.cyl(.01, .012, .3, 6), std('#6b3f22', .8), -.05, .38, s * .42, s * .9, 0, 0); }
+  }},
+  {id:'ginger', name:'진저브레드', body:'#b5733f', fixed:true, beak:'#8a4f25', pts:50, w:7, hat(g){
+    const icing = std('#ffffff', .5);
+    for(const s of [-1, 1]){
+      for(let i = 0; i < 5; i++) paint(g, icing, .585 + Math.sin(i * 1.3) * .008, s * (.11 + i * .012), .006, .006);   // icing squiggle
+      paint(g, icing, .72, s * .1, .03, .005, 0);   // iced brows
+      for(let i = 0; i < 3; i++) mk(g, G.sph(.012, 8), icing, -.02 - i * .05, .3 + i * .02, s * .37);
+    }
+    ['#ff4f6a', '#7af0a0', '#ffd23f'].forEach((c, i) => mk(g, G.sph(.026, 12), phys(c, .2, {clearcoat:1}), fx(.32 - i * .11, 0, .353) + .012, .32 - i * .11, 0));   // gumdrop buttons
+    const cc = new THREE.Group(); cc.position.set(.3, .3, .42); cc.rotation.z = -.3; g.add(cc);   // candy cane
+    mk(cc, G.cyl(.016, .016, .26, 10), std('#ffffff', .4), 0, 0, 0);
+    for(let i = 0; i < 4; i++) mk(cc, new THREE.TorusGeometry(.017, .005, 6, 14), std('#d9342b', .4), 0, -.09 + i * .06, 0, Math.PI / 2);
+    mk(cc, new THREE.TorusGeometry(.04, .016, 8, 20, Math.PI), std('#d9342b', .4), .04, .13, 0);
+  }},
+  {id:'gift', name:'선물 상자', body:'#e8453c', fixed:true, pts:50, w:7, hat(g){
+    const rib = phys('#f2c14e', .25, {metalness:.5});
+    stripeBand(g, rib, .22, .02);
+    mk(g, new THREE.TorusGeometry(.358, .02, 8, 60), rib, 0, .2, 0, 0, 0, 0, BX, BY, 1);
+    const bx = new THREE.Group(); bx.position.set(HX - .03, .86, 0); bx.rotation.y = .3; g.add(bx);
+    mk(bx, new THREE.BoxGeometry(.2, .14, .2), phys('#2f8a4a', .4), 0, 0, 0);
+    mk(bx, new THREE.BoxGeometry(.205, .145, .04), rib, 0, 0, 0); mk(bx, new THREE.BoxGeometry(.04, .145, .205), rib, 0, 0, 0);
+    for(const s of [-1, 1]) mk(bx, G.sph(.05, 12), rib, s * .04, .1, 0, 0, 0, s * .5, 1, .6, .4);
+    for(const s of [-1, 1]) paint(g, blushMat(), .6, s * .14, .04, .026);
+  }},
+  {id:'angel', name:'천사', body:'#fffaf0', pts:70, w:5, hat(g){
+    mk(g, new THREE.TorusGeometry(.13, .018, 10, 40), phys('#ffd23f', .2, {emissive:'#ffd23f', emissiveIntensity:.8}), HX - .03, .97, 0, Math.PI / 2);
+    const fe = cloth('#ffffff', .9);
+    for(const s of [-1, 1]){
+      for(let i = 0; i < 4; i++) mk(g, G.sph(.12, 14), fe, -.24 - i * .05, .4 + i * .07, s * (.28 + i * .03), 0, s * .3, .7, 1, .32, .12);
+      paint(g, blushMat('#ffc4a8'), .6, s * .14, .04, .026);
+      paint(g, phys('#ffd23f', .2, {emissive:'#ffd23f', emissiveIntensity:.6}), .64, s * .15, .009, .009, .78, {geo:new THREE.OctahedronGeometry(1), t:.006});
+    }
+  }},
+  {id:'elf', name:'엘프', body:'#fff1e6', pts:50, w:7, hat(g){
+    const h = new THREE.Group(); h.position.set(HX - .04, .76, 0); h.rotation.z = .6; g.add(h);
+    mk(h, new THREE.ConeGeometry(.2, .36, 28), cloth('#2f8a4a', .7), 0, .18, 0);
+    mk(h, new THREE.TorusGeometry(.2, .035, 10, 36), cloth('#d9342b', .7), 0, 0, 0, Math.PI / 2);
+    mk(h, G.sph(.04, 14), gold, 0, .37, 0);
+    for(const s of [-1, 1]){ mk(g, new THREE.ConeGeometry(.04, .14, 10), std('#fff1e6', .5), HX - .02, .62, s * .23, s * 1.3, 0, 0); paint(g, blushMat('#ff8a8a'), .6, s * .14, .042, .026); }
+  }},
+  {id:'caroler', name:'캐럴 합창단', body:'#fff4e4', pts:40, w:7, hat(g){
+    const bk = new THREE.Group(); bk.position.set(.34, .32, .38); bk.rotation.set(0, -.5, -.3); g.add(bk);
+    for(const s of [-1, 1]) mk(bk, new THREE.BoxGeometry(.012, .14, .1), cloth('#d9342b', .6), 0, 0, s * .05, s * .25, 0, 0);
+    for(const s of [-1, 1]) mk(bk, new THREE.BoxGeometry(.006, .13, .09), std('#fffaf2', .8), .008, 0, s * .048, s * .25, 0, 0);
+    mk(g, new THREE.TorusGeometry(.17, .045, 10, 32), cloth('#2f5d3a', .9), HX - .05, .45, 0, Math.PI / 2, 0, .25);
+    for(const s of [-1, 1]){ paint(g, blushMat('#ff8a8a'), .6, s * .14, .044, .028); mk(g, G.sph(.045, 12), cloth('#2f8a4a', .7), HX - .06, .8, s * .05, 0, 0, s * .6, 1, .4, 1.6); }
+    for(const z of [-.02, .02, .0]) mk(g, G.sph(.022, 10), phys('#d9342b', .2, {clearcoat:1}), HX - .03, .83 + Math.abs(z) * 1.5, z);   // holly
+    [[.55, .85, .1], [.62, .95, -.06]].forEach(([x, y, z]) => { mk(g, G.sph(.022, 10), phys('#2b2b30', .3), x, y, z); mk(g, G.cyl(.004, .004, .07, 6), phys('#2b2b30', .3), x + .02, y + .035, z); });   // notes
+  }},
+  {id:'skater', name:'피겨 스케이터', body:'#eef6ff', pts:50, w:7, hat(g){
+    headset(g, phys('#dfe3e8', .3), cloth('#ffffff', .95));
+    for(const s of [-1, 1]) mk(g, G.sph(.07, 16), cloth('#ffffff', .95), HX - .02, .6, s * .245);   // fluffy earmuffs
+    for(const s of [-1, 1]) paint(g, blushMat('#ff8a8a'), .6, s * .14, .046, .028);
+    [[.05, .9, .15], [-.08, .86, -.18], [.35, .9, .1]].forEach(([x, y, z]) => mk(g, new THREE.OctahedronGeometry(.028), phys('#ffffff', .1, {emissive:'#b9e6ff', emissiveIntensity:.7}), x, y, z));
+    const sk = new THREE.Group(); sk.position.set(.3, .18, .42); g.add(sk);   // a skate
+    mk(sk, new THREE.BoxGeometry(.13, .08, .05), std('#ffffff', .5), 0, .03, 0);
+    mk(sk, new THREE.BoxGeometry(.16, .008, .008), chrome, 0, -.03, 0);
+  }},
+  {id:'xmastree', name:'트리 오리', body:'#4fae6a', fixed:true, pts:50, w:6, hat(g){
+    const gr = cloth('#2f8a4a', .8);
+    for(let i = 0; i < 3; i++) mk(g, new THREE.ConeGeometry(.22 - i * .05, .16, 24), gr, HX - .02, .82 + i * .09, 0);
+    mk(g, new THREE.OctahedronGeometry(.05), phys('#ffd23f', .2, {emissive:'#ffd23f', emissiveIntensity:.9}), HX - .02, 1.1, 0);
+    stripeBand(g, phys('#f2c14e', .25, {metalness:.6}), .3, .012);
+    [[.25, .12, '#d9342b'], [.15, -.15, '#4f8bff'], [.35, -.05, '#ffd23f'], [.1, .05, '#ff9cc6']].forEach(([y, z, c]) => mk(g, G.sph(.03, 12), phys(c, .1, {clearcoat:1, metalness:.3}), fx(y, z, .353) + .02, y, z));
+    for(const s of [-1, 1]) paint(g, blushMat(), .6, s * .14, .04, .026);
+  }},
   {id:'thief',name:'도둑', body:'#2b2b33', pts:-30, w:9, bad:true, hat(g){
     mk(g, G.hemi(.222), std('#4a4a55', .95), HX, .73, 0);
     mk(g, G.sph(.05), std('#4a4a55', .95), HX, .95, 0);
@@ -1311,7 +1556,9 @@ const MISS = {id:'miss', name:'헛손질', body:'#cdd5dc', pts:-5, bad:true};
 const ALL = [...JOBS, TANG, MISS];
 const jobById =Object.fromEntries(JOBS.map(j => [j.id, j]));
 const totalW = JOBS.reduce((s, j) => s + j.w, 0);
+const FORCE = (() => { try{ return (new URLSearchParams(location.search).get('duck') || '').split(',').filter(id => jobById[id]); }catch(e){ return []; } })();   // ?duck=id1,id2 to preview jobs
 function pickJob(){   // jobs already swimming get rarer, so the pool stays a mix
+  if(FORCE.length && Math.random() < .7) return jobById[FORCE[Math.floor(Math.random() * FORCE.length)]];
   const on = {}; for(const s of slots) if(s.duck && s.job) on[s.job.id] = (on[s.job.id] || 0) + 1;
   const wt = j => j.w / (1 + (on[j.id] || 0) * (j.plain ? .15 : 2.5));
   let r = Math.random() * JOBS.reduce((a, j) => a + wt(j), 0);
@@ -1434,7 +1681,7 @@ function proto(job, pat, col){
                         : (pat && pat !== 'solid' ? phys('#ffffff', .34, {clearcoatRoughness:.1, map:patternTex(pat, col)}) : phys(col, .32, {clearcoatRoughness:.1}));
   mk(g, G.body, mat, 0, .2, 0, 0, 0, 0, 1.22, .8, 1);
   mk(g, G.head, mat, HX, HY, 0);
-  mk(g, G.beak, beakMat, .42, .565, 0, 0, 0, -.15, 1.25, .45, .85);
+  mk(g, G.beak, job.beak ? phys(job.beak, .3) : beakMat, .42, .565, 0, 0, 0, -.15, 1.25, .45, .85);
   mk(g, G.tail, mat, -.43, .36, 0, 0, 0, Math.PI / 2.5);
   for(const s of [-1, 1]){
     mk(g, G.wing, mat, -.02, .24, s * .27, 0, 0, .25, 1.2, .55, .35);
@@ -1993,6 +2240,25 @@ const POP_LINES = {   // each job has a few, one is picked at random
   ninja:[['… 꽥 (이미 뒤에 있음)', '...already behind you.'], ['꽥. 들켰다면\n그건 일부러야', 'If you saw me, I let you.']],
   mecha:[['꽥! 타라, 오리.\n안 타면 돌아가', 'Get in the mecha, duck.'], ['꽥. 동기화율 400% 돌파', 'Sync rate over 400%.']],
   voice:[['꽥 (저음) …꽥 (고음)', 'Low quack… high quack.'], ['꽥. 이 목소리\n어디서 들어본 것 같지?', 'Sounds familiar, right?']],
+  jirai:[['피엔🥺 오늘도 살아남은 나…\n완전 천재 아님?', 'Pien… I survived today. Genius!'], ['꽥… 멘탈은 지뢰인데\n텐션은 축제임 🖤🎀', 'Landmine heart, festival mood.'], ['꽥. 낚였으니까 이제\n평생 책임져야 돼♡ (농담 반)', 'You caught me, so you owe me forever ♡']],
+  gyaru:[['꽥~ 갸루는 기죽지 않아!\n오늘도 마지 최고 ✌️', 'Gyaru never gives up!'], ['꽥! 속눈썹 3겹 장착,\n자신감은 300겹', 'Triple lashes, 300x confidence.']],
+  academia:[['꽥. 오늘의 사색:\n오리는 왜 귀여운가 (결론: 나)', 'Today’s thesis: why ducks are cute. (Me.)'], ['꽥… 촛불 켜고 시 읽다가\n잠들었음. 낭만 성공 🕯️', 'Fell asleep reading poems. Romance achieved.']],
+  lolita:[['꽥♡ 리본은 많을수록\n행복도 늘어나요', 'More ribbons, more happiness.'], ['꽥. 오늘의 티타임은\n당신이라서 달콤해요 🫖', 'Sweet tea time, because it’s you.']],
+  gothpunk:[['꽥. 어둠 속에서도\n긍정은 켜져 있음 🖤', 'Positivity stays on, even in the dark.'], ['꽥! 검은 옷 입었지만\n속은 핑크 젤리임', 'Black outside, pink jelly inside.']],
+  visualkei:[['꽥…! 오늘 무대의 주인공은\n이 연못이다 🎸', 'Tonight the pond is the stage!'], ['꽥. 눈화장 1시간,\n자기애 무제한', '1 hour of eyeliner, unlimited self-love.']],
+  y2k:[['꽥~ 폴더폰 열면\n좋은 일만 와요 📱✨', 'Flip it open: good vibes only.'], ['꽥! 2000년대 감성 로딩 중…\n100% 완료', 'Loading Y2K vibes… 100%.']],
+  decora:[['꽥! 핀 하나에 행복 하나,\n지금 행복 37개 🌈', 'One clip, one joy. 37 joys now.'], ['꽥~ 귀여움에\n과유불급은 없다', 'There is no such thing as too cute.']],
+  egirl:[['꽥 ♡ 볼에 하트 그렸더니\n하루가 하트됨', 'Drew a heart, my day became one.'], ['꽥. 로그아웃 전에\n너 칭찬하고 감 🎧', 'Complimenting you before I log off.']],
+  fairy:[['꽥~ 반짝이 뿌려줄게,\n오늘 주인공은 너 ✨', 'Sprinkling glitter: you’re the main character.'], ['꽥. 요정 가루 효능:\n월요일도 금요일처럼 느껴짐', 'Fairy dust: Monday feels like Friday.']],
+  rudolph:[['꽥! 코가 빛나는 건\n너무 신나서임 🔴', 'My nose glows because I’m hyped!'], ['꽥. 썰매 끌다가\n연못 들렀음, 출근 중', 'Pit stop on the sleigh route.']],
+  snowman:[['꽥~ 녹아도 괜찮아,\n봄에 물오리로 돌아올게 ⛄', 'If I melt, I’ll be back as a water duck.'], ['꽥. 당근 대신 부리,\n이것이 혁신', 'Beak instead of carrot: innovation.']],
+  ginger:[['꽥! 달콤한 하루\n배달 왔어요 🍪', 'Sweet day delivery!'], ['꽥. 나를 잡을 순 있지만\n먹을 순 없지', 'You can catch me, but not eat me.']],
+  gift:[['꽥! 오늘의 선물은…\n바로 나야 🎁', 'Today’s present… is me!'], ['꽥. 포장 뜯을 때\n두근거림 무료 증정', 'Free excitement with every unwrap.']],
+  angel:[['꽥~ 오늘 착한 일 했지?\n천사 인증 도장 쾅 😇', 'Good deed today? Angel stamp!'], ['꽥. 위에서 보니까\n너 진짜 잘하고 있어', 'From up here, you’re doing great.']],
+  elf:[['꽥! 선물 포장 99개째,\n아직 웃는 중 🧝', 'Wrapped 99 presents, still smiling.'], ['꽥. 산타한테\n너 착한 애라고 말해둠', 'I told Santa you were nice.']],
+  caroler:[['꽤~액 꽤~액\n징글벨 꽥꽥 🎶', 'Jingle quack, jingle quack!'], ['꽥. 박자 틀려도\n크게 부르면 캐럴임', 'Off-key but loud? Still a carol.']],
+  skater:[['꽥~ 트리플 악셀 대신\n트리플 꽥 ⛸️', 'Triple quack instead of a triple axel.'], ['꽥! 넘어져도 우아하게,\n그게 피겨 정신', 'Fall gracefully: that’s the spirit.']],
+  xmastree:[['꽥! 반짝이는 건\n불 켜서가 아니라 원래임 🎄', 'I just sparkle naturally.'], ['꽥. 선물은 내 밑에\n두고 가면 돼요', 'Leave the presents under me.']],
   barista:[['꽥 아아 한 잔 수혈 완료 ☕', 'Coffee first!'], ['꽥. 대체 뭐 때문에\n갈수록 지능이\n떨어지는 거야….?', 'Why am I getting dumber?']],
   astronaut:[['꽥꽥 우주 최강 텐션 가보자고 🚀', "Let's go!"], ['꽥. 세상에서 가장\n다정하게 달래줄 거야.', 'I will comfort you, gently.']],
   gyul:[['꽥! 귤 까먹듯 걱정도 까먹자 🍊', 'Stay juicy!'], ['꽥. 귀엽다고 느끼는 것부터가\n사랑의 시작이에요!', 'Cute is where love begins!']],
