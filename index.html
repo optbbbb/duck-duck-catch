@@ -1380,21 +1380,28 @@ rodPart(G.cyl(.012, .012, .16, 8), chrome, -.1, -.08, Math.PI / 2); // reel foot
 const reelBody = rodPart(G.cyl(.1, .1, .11, 32), chrome, -.1, -.2, Math.PI / 2);
 rodPart(G.cyl(.104, .104, .03, 32), tanM, -.1, -.2, Math.PI / 2).position.z = 0;
 rodPart(G.cyl(.06, .08, .07, 24), blankM, -.1, -.28, Math.PI / 2);  // spool cover
-rodPart(G.cyl(.01, .01, .13, 8), chrome, -.04, -.2).position.z = .08;  // crank arm
-rodPart(G.sph(.026, 14), tanM, .03, -.2).position.z = .08;           // crank knob
-// blank and tip: scaled to the live length every frame
-const blank = rodPart(G.cyl(.012, .03, 1, 16), blankM, 0);
-const rodTip = rodPart(G.cyl(.009, .012, 1, 12), tanM, 0);
-// guides: little chrome rings on stems, on the reel side
-const GUIDE_F = [.3, .5, .66, .8, .92];
+const crank = new THREE.Group(); crank.position.set(-.2, -.1, .075); ROD.add(crank);
+mk(crank, G.cyl(.01, .01, .13, 8), chrome, 0, .065, 0);              // crank arm
+mk(crank, G.sph(.026, 14), tanM, 0, .13, .02);                        // crank knob// blank: a chain of tapered segments laid along a bending curve every frame
+const SEG = 14, segs = [];
+for(let i = 0; i < SEG; i++){
+  const r0 = .03 - (.019 * i / SEG), r1 = .03 - (.019 * (i + 1) / SEG);
+  const m = new THREE.Mesh(G.cyl(r1, r0, 1, 14), i >= SEG - 2 ? tanM : blankM); m.castShadow = true; scene.add(m); segs.push(m);
+}
+const GUIDE_F = [.22, .42, .6, .76, .9];
 const guides = GUIDE_F.map((f, i) => {
-  const g = new THREE.Group(); ROD.add(g);
-  const r = .042 - i * .005;
-  mk(g, new THREE.TorusGeometry(r, .007, 8, 24), chrome, -.05 - r, 0, 0, Math.PI / 2, 0, 0);
-  mk(g, G.cyl(.006, .006, .05, 6), chrome, -.025, 0, 0, 0, 0, Math.PI / 2);
+  const g = new THREE.Group(); scene.add(g);
+  const r = .04 - i * .005;
+  mk(g, new THREE.TorusGeometry(r, .007, 8, 24), chrome, -.045 - r, 0, 0, Math.PI / 2, 0, 0);
+  mk(g, G.cyl(.006, .006, .045, 6), chrome, -.022, 0, 0, 0, 0, Math.PI / 2);
   g.userData.r = r; return g;
 });
-const guideW = GUIDE_F.map(() => new THREE.Vector3()), reelW = new THREE.Vector3();const lineGeo = new THREE.BufferGeometry().setFromPoints(Array.from({length: GUIDE_F.length + 3}, () => new THREE.Vector3()));
+const guideW = GUIDE_F.map(() => new THREE.Vector3()), reelW = new THREE.Vector3();
+// rod dynamics: the tip lags and wobbles behind the hook, the blank bends under load
+const RS = {tip: new THREE.Vector3(), tipV: new THREE.Vector3(), bend: .1, bendV: 0, prevY: 0, init: false};
+const bz = (p0, p1, p2, t, out) => { const u = 1 - t; return out.set(
+  u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y, u * u * p0.z + 2 * u * t * p1.z + t * t * p2.z); };
+const cP0 = new THREE.Vector3(), cP1 = new THREE.Vector3(), cA = new THREE.Vector3(), cB = new THREE.Vector3(), cT = new THREE.Vector3(), rAim = new THREE.Vector3(), side = new THREE.Vector3();const lineGeo = new THREE.BufferGeometry().setFromPoints(Array.from({length: GUIDE_F.length + 3}, () => new THREE.Vector3()));
 const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({color:'#2b2b30', transparent:true, opacity:.75}));
 line.frustumCulled = false; scene.add(line);
 const hook = new THREE.Group();
@@ -2172,22 +2179,40 @@ function frame(){
   marker.position.x = target.x; marker.position.z = target.y;
   marker.material.opacity = H.state === 'idle' ? .45 + Math.sin(t * 6) * .15 : .12;
 
-  // rod: the tip hangs right above the hook, so the line drops long and nearly vertical
+  // rod: the tip hangs right above the hook; it lags, wobbles and bends like a real blank
   tip.set(H.x + .25, HOOK_UP + 1.9 - Math.max(0, -H.z) * .25 + (H.carry ? .3 : 0), H.z + .35);
-  dir.subVectors(tip, rodBase); const len = dir.length(); dir.normalize();
-  ROD.position.copy(rodBase); ROD.quaternion.setFromUnitVectors(up, dir);
-  const bL = len - .26 - .34;                                       // blank runs from the trim ring to the tip section
-  blank.scale.set(1, bL, 1); blank.position.y = .26 + bL / 2;
-  rodTip.scale.set(1, .34, 1); rodTip.position.y = len - .17;
+  if(!RS.init){ RS.tip.copy(tip); RS.prevY = H.y; RS.init = true; }
+  {
+    const k = Math.min(rdt, 1 / 30);
+    RS.tipV.addScaledVector(cT.subVectors(tip, RS.tip), 70 * k).multiplyScalar(Math.exp(-7.5 * k));  // springy follow, a little overshoot
+    RS.tip.addScaledVector(RS.tipV, k);
+    const vy = (H.y - RS.prevY) / Math.max(k, 1e-3); RS.prevY = H.y;
+    const bT = .12 + (H.carry ? .55 : 0) + (H.state === 'down' ? .1 : 0) + Math.min(.25, Math.abs(RS.tipV.x) * .05);
+    RS.bendV += ((bT - RS.bend) * 55 - RS.bendV * 4.5) * k; RS.bend += RS.bendV * k;               // bounces when a duck comes up
+    crank.rotation.x -= vy * k * 9;                                                                  // reel spins as line goes in/out
+  }
+  dir.subVectors(RS.tip, rodBase); const len = dir.length(); dir.normalize();
+  // the butt aims above the tip; the more load, the higher it points and the deeper the arc
+  rAim.copy(dir).addScaledVector(up, RS.bend * .9).normalize();
+  ROD.position.copy(rodBase); ROD.quaternion.setFromUnitVectors(up, rAim);
   ROD.updateMatrixWorld(true);
+  cP0.set(0, .26, 0); ROD.localToWorld(cP0);
+  cP1.copy(cP0).addScaledVector(rAim, len * .55);
+  for(let i = 0; i < SEG; i++){
+    bz(cP0, cP1, RS.tip, i / SEG, cA); bz(cP0, cP1, RS.tip, (i + 1) / SEG, cB);
+    const m = segs[i]; cT.subVectors(cB, cA); const l = cT.length();
+    m.scale.set(1, l * 1.04, 1); m.position.copy(cA).add(cB).multiplyScalar(.5); m.quaternion.setFromUnitVectors(up, cT.normalize());
+  }
   const lp = lineGeo.attributes.position;
   reelW.set(-.2, -.02, 0); ROD.localToWorld(reelW); lp.setXYZ(0, reelW.x, reelW.y, reelW.z);
+  side.set(1, 0, 0).applyQuaternion(ROD.quaternion);
   guides.forEach((g, i) => {
-    g.position.y = .26 + (len - .26) * GUIDE_F[i];
-    guideW[i].set(-.05 - g.userData.r, g.position.y, 0); ROD.localToWorld(guideW[i]);
+    const f = GUIDE_F[i]; bz(cP0, cP1, RS.tip, f, cA); bz(cP0, cP1, RS.tip, Math.min(1, f + .02), cB);
+    g.position.copy(cA); g.quaternion.setFromUnitVectors(up, cT.subVectors(cB, cA).normalize());
+    guideW[i].set(-.045 - g.userData.r, 0, 0).applyQuaternion(g.quaternion).add(g.position);
     lp.setXYZ(i + 1, guideW[i].x, guideW[i].y, guideW[i].z);
   });
-  lp.setXYZ(GUIDE_F.length + 1, tip.x, tip.y, tip.z);
+  lp.setXYZ(GUIDE_F.length + 1, RS.tip.x, RS.tip.y, RS.tip.z);
   lp.setXYZ(GUIDE_F.length + 2, H.x + .08, H.y + .22, H.z); lp.needsUpdate = true;
   // splashes / droplets
   for(let i = splashes.length - 1; i >= 0; i--){
