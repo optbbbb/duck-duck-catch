@@ -156,7 +156,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 <div id="banner"></div>
 <div id="toast"></div>
 <button id="mute" type="button" aria-label="배경음악 켜기/끄기 (M)" aria-pressed="true">♪</button>
-<div id="hint">바늘을 옮기고 클릭(손 떼기)이나 스페이스로 내려 고리를 거세요 · 귤과 헛손질은 감점</div>
+<div id="hint">바늘을 옮기고 클릭이나 스페이스로 내려 고리를 거세요 · 걸리면 마우스를 휙 스냅해 양동이로 · 귤과 헛손질은 감점</div>
 <div id="panel"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -483,35 +483,30 @@ function crate(x, z, ry, sx, sz){
 }
 const crateG = crate(5.6, -3.4, -.35, 1.6, 1.05);
 
-// wicker basket beside the pool: every caught duck flies in and the pile grows
-const wickerTex = (() => {
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-  x.fillStyle = '#c99358'; x.fillRect(0, 0, 128, 128);
-  for(let r = 0; r < 8; r++) for(let k = 0; k < 8; k++){
-    const odd = (r + k) % 2, px = k * 16, py = r * 16;
-    const g = x.createLinearGradient(px, py, odd ? px + 16 : px, odd ? py : py + 16);
-    g.addColorStop(0, '#a8733e'); g.addColorStop(.5, '#e6b77a'); g.addColorStop(1, '#a8733e');
-    x.fillStyle = g; x.fillRect(px + 1, py + 1, 14, 14);
-  }
-  return tex(c, 7, 2);
-})();
-const BASKET = new THREE.Vector3(5.0, -.6, 3.0), BASKET_TOP = .62;
+// galvanised steel bucket on the left of the pool: snap the rod and the caught duck flies in, the pile grows
+const BASKET = new THREE.Vector3(-6.1, -.6, -1.2), BASKET_TOP = .85;
 const basketG = new THREE.Group(); basketG.position.copy(BASKET);
 {
-  const wM = std('#ffffff', .85, 0, {map:wickerTex, side:THREE.DoubleSide});
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(.82, .62, BASKET_TOP, 40, 1, true), wM); body.position.y = BASKET_TOP / 2; basketG.add(body);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(.62, 40), wM); floor.rotation.x = -Math.PI / 2; floor.position.y = .03; basketG.add(floor);
-  const rimM = std('#b07a42', .7);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(.83, .055, 10, 48), rimM); rim.rotation.x = Math.PI / 2; rim.position.y = BASKET_TOP; basketG.add(rim);
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(.78, .045, 10, 40, Math.PI), rimM); handle.position.y = BASKET_TOP; handle.rotation.y = .5; basketG.add(handle);
-  const bow = new THREE.Mesh(new THREE.TorusGeometry(.09, .035, 8, 20), std(TAN, .5)); bow.position.set(.72 * Math.cos(.5), BASKET_TOP + .12, -.72 * Math.sin(.5)); basketG.add(bow);
+  const steel = std('#c3cad2', .28, .85, {side:THREE.DoubleSide, envMapIntensity:1.1});
+  const steelD = std('#9aa3ad', .35, .9);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.72, .56, BASKET_TOP, 48, 1, true), steel); body.position.y = BASKET_TOP / 2; basketG.add(body);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(.56, 40), steelD); floor.rotation.x = -Math.PI / 2; floor.position.y = .02; basketG.add(floor);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.72, .04, 10, 56), steelD); rim.rotation.x = Math.PI / 2; rim.position.y = BASKET_TOP; basketG.add(rim);
+  for(const [y, r] of [[.2, .6], [.58, .68]]){   // pressed ribs
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(r, .022, 8, 56), steelD); rib.rotation.x = Math.PI / 2; rib.position.y = y; basketG.add(rib);
+  }
+  const ears = [-1, 1].map(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(.06, 12, 10), steelD); e.position.set(s * .72, BASKET_TOP - .1, 0); basketG.add(e); return e; });
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(.72, .022, 8, 40, Math.PI), steelD);   // wire bail, tipped back to rest on the rim
+  handle.position.y = BASKET_TOP - .1; handle.rotation.x = -1.1; basketG.add(handle);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .32, 14), std(TAN, .45));
+  grip.rotation.z = Math.PI / 2; grip.position.set(0, BASKET_TOP - .1 + .72 * Math.cos(1.1), -.72 * Math.sin(1.1)); basketG.add(grip);
 }
 scene.add(shadowed(basketG));
 const basketDucks = [];
-function basketSlot(i, out){   // a loose heap: a ring of 5 per layer, each layer turned and nudged up
-  const layer = Math.floor(i / 5), k = i % 5, a = k * 1.2566 + layer * .63;
-  const r = layer > 2 ? .18 : .34 - layer * .06;
-  return out.set(BASKET.x + r * Math.cos(a), BASKET.y + .32 + layer * .2, BASKET.z + r * Math.sin(a));
+function basketSlot(i, out){   // a loose heap: a ring of 4 per layer, each layer turned and nudged up
+  const layer = Math.floor(i / 4), k = i % 4, a = k * 1.5708 + layer * .78;
+  const r = layer > 2 ? .14 : .28 - layer * .05;
+  return out.set(BASKET.x + r * Math.cos(a), BASKET.y + .3 + layer * .19, BASKET.z + r * Math.sin(a));
 }
 function clearBasket(){ for(const d of basketDucks) scene.remove(d); basketDucks.length = 0; }
 
@@ -2215,13 +2210,23 @@ function frame(){
         landedTang();
         H.flying = {duck:H.carry, t:0, f:H.tang};
         H.carry = null; H.tang = null;
-      } else if(H.carry){
-        landed(H.slot.job, H.slot.col);
-        H.flying = {duck:H.carry, t:0};
-        H.slot.duck = null; H.slot.wait = 1.2 + Math.random() * 1.5;
-        H.carry = null;
+      } else if(H.carry){   // the duck dangles on the line until you snap the mouse
+        H.state = 'hold'; H.holdT = 0;
+        if((H.hints = (H.hints || 0) + 1) <= 3) pop('휙! 스냅해서 양동이로', '', new THREE.Vector3(H.x, H.y + .5, H.z));
       }
-      H.state = 'idle';
+      if(H.state === 'up') H.state = 'idle';
+    }
+  } else if(H.state === 'hold'){
+    const c = H.carry; H.holdT += dt;
+    H.sw = (H.sw || 0) + ((-H.vx * .05 - (H.sw || 0)) * 10) * dt;   // the duck swings behind the hook
+    c.position.set(H.x - HX + Math.sin(H.sw) * .2, H.y - RING_Y + .02 + Math.sin(t * 3) * .03, H.z);
+    c.rotation.set(Math.sin(t * 4) * .12, 0, Math.max(-.6, Math.min(.6, H.sw)));
+    const sp = Math.hypot(H.vx, H.vz);
+    if((H.holdT > .18 && sp > 13) || (state.phase !== 'play' && H.holdT > 1.5)){   // a quick flick throws it
+      landed(H.slot.job, H.slot.col);
+      H.flying = {duck:c, t:0};
+      H.slot.duck = null; H.slot.wait = 1.2 + Math.random() * 1.5;
+      H.carry = null; H.sw = 0; H.state = 'idle'; sfx.drop();
     }
   }
   if(H.flying && H.flying.f){   // a hooked tangerine slips off and drops back into the pool
