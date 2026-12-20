@@ -2141,7 +2141,7 @@ function frame(){
   marker.material.opacity = H.state === 'idle' ? .45 + Math.sin(t * 6) * .15 : .12;
 
   // rod: carbon blank + cork handle + reel
-  tip.set(H.x + .25, HOOK_UP + 2.5 + (H.carry ? .3 : 0), H.z + .2);   // tip hangs right above the hook: long, nearly vertical line
+  tip.set(H.x + .25, HOOK_UP + 1.9 - Math.max(0, -H.z) * .25 + (H.carry ? .3 : 0), H.z + .35);   // tip hangs right above the hook: long, nearly vertical line
   dir.subVectors(tip, rodBase); const len = dir.length(); dir.normalize();
   rod.scale.set(1, len, 1); rod.position.copy(rodBase).addScaledVector(dir, len / 2); rod.quaternion.setFromUnitVectors(up, dir);
   handle.scale.set(1, .7, 1); handle.position.copy(rodBase).addScaledVector(dir, -.25); handle.quaternion.copy(rod.quaternion);
