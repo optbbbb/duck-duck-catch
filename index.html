@@ -156,7 +156,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 <div id="banner"></div>
 <div id="toast"></div>
 <button id="mute" type="button" aria-label="배경음악 켜기/끄기 (M)" aria-pressed="true">♪</button>
-<div id="hint">바늘을 옮기고 클릭(손 떼기)이나 스페이스로 내려 고리를 거세요 · 링이 하얗게 작아질 때 내리면 PERFECT ×1.5 · 귤과 헛손질은 감점</div>
+<div id="hint">바늘을 옮기고 클릭(손 떼기)이나 스페이스로 내려 고리를 거세요 · 귤과 헛손질은 감점</div>
 <div id="panel"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1989,7 +1989,7 @@ function drop(){
 }
 let lockPulse = 0;
 // aim assist: the nearest ring near the hook lights up, and a dropped hook homes in on it
-const LOCK_R = .5;
+const LOCK_R = 0;   // aim assist off: players eyeball the drop themselves (set to .5 to bring back the lock ring, homing and PERFECT)
 let lockS = null;
 const lockP = new THREE.Vector3();
 const lockRing = new THREE.Mesh(new THREE.TorusGeometry(.2, .028, 10, 40), new THREE.MeshBasicMaterial({color:TAN, transparent:true, opacity:.9, depthWrite:false}));
