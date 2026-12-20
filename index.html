@@ -483,6 +483,38 @@ function crate(x, z, ry, sx, sz){
 }
 const crateG = crate(5.6, -3.4, -.35, 1.6, 1.05);
 
+// wicker basket beside the pool: every caught duck flies in and the pile grows
+const wickerTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#c99358'; x.fillRect(0, 0, 128, 128);
+  for(let r = 0; r < 8; r++) for(let k = 0; k < 8; k++){
+    const odd = (r + k) % 2, px = k * 16, py = r * 16;
+    const g = x.createLinearGradient(px, py, odd ? px + 16 : px, odd ? py : py + 16);
+    g.addColorStop(0, '#a8733e'); g.addColorStop(.5, '#e6b77a'); g.addColorStop(1, '#a8733e');
+    x.fillStyle = g; x.fillRect(px + 1, py + 1, 14, 14);
+  }
+  return tex(c, 7, 2);
+})();
+const BASKET = new THREE.Vector3(5.0, -.6, 3.0), BASKET_TOP = .62;
+const basketG = new THREE.Group(); basketG.position.copy(BASKET);
+{
+  const wM = std('#ffffff', .85, 0, {map:wickerTex, side:THREE.DoubleSide});
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.82, .62, BASKET_TOP, 40, 1, true), wM); body.position.y = BASKET_TOP / 2; basketG.add(body);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(.62, 40), wM); floor.rotation.x = -Math.PI / 2; floor.position.y = .03; basketG.add(floor);
+  const rimM = std('#b07a42', .7);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.83, .055, 10, 48), rimM); rim.rotation.x = Math.PI / 2; rim.position.y = BASKET_TOP; basketG.add(rim);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(.78, .045, 10, 40, Math.PI), rimM); handle.position.y = BASKET_TOP; handle.rotation.y = .5; basketG.add(handle);
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(.09, .035, 8, 20), std(TAN, .5)); bow.position.set(.72 * Math.cos(.5), BASKET_TOP + .12, -.72 * Math.sin(.5)); basketG.add(bow);
+}
+scene.add(shadowed(basketG));
+const basketDucks = [];
+function basketSlot(i, out){   // a loose heap: a ring of 5 per layer, each layer turned and nudged up
+  const layer = Math.floor(i / 5), k = i % 5, a = k * 1.2566 + layer * .63;
+  const r = layer > 2 ? .18 : .34 - layer * .06;
+  return out.set(BASKET.x + r * Math.cos(a), BASKET.y + .32 + layer * .2, BASKET.z + r * Math.sin(a));
+}
+function clearBasket(){ for(const d of basketDucks) scene.remove(d); basketDucks.length = 0; }
+
 // ================= pool =================
 const R = 4.4, ISLAND = 1.3;
 const outer = new THREE.Mesh(new THREE.CylinderGeometry(R + .26, R + .3, .95, 180, 1, true), phys('#fbf8f4', .3, {clearcoat:.8, clearcoatRoughness:.12, emissive:'#fbf8f4', emissiveIntensity:.18, envMapIntensity:.5}));
@@ -1416,7 +1448,7 @@ marker.rotation.x = -Math.PI / 2; marker.position.y = .07; marker.visible = fals
 const HOOK_UP = 2.25;
 const H = {x:0, z:2.6, vx:0, vz:0, y:HOOK_UP, state:'idle', carry:null, slot:null, splashed:false, flying:null};
 const target = new THREE.Vector2(0, 2.6);
-const rodBase = new THREE.Vector3(3.9, 3.7, 7.6);   // butt, grip and reel sit just off-screen (bottom-right): only the blank and line show   // reel seat at the right edge, below the score card, so grip and reel show
+const rodBase = new THREE.Vector3(3.9, 3.7, 7.6);   // butt, grip and reel sit just off-screen (bottom-right): only the blank and line show
 
 // ================= splashes & droplets =================
 const splashes = [], drops = [];
@@ -1666,6 +1698,7 @@ function startGame(){
   audio();
   Object.assign(state, {phase:'count', score:0, time:GAME_TIME, combo:0, maxCombo:0, lastCatch:-9, round:{}, hurried:false});
   $('rlist').innerHTML = '';
+  clearBasket();
   $('panel').hidden = true; document.body.classList.remove('hurry'); hud();
   countTimers.forEach(clearTimeout);
   countTimers = ['3', '2', '1', 'GO'].map((w, i) => setTimeout(() => {
@@ -2200,16 +2233,26 @@ function frame(){
       o.rotation.set(0, o.rotation.y, 0); splash(x, z); sfx.plop();
       H.flying = null;
     }
-  } else if(H.flying){
-    const f = H.flying; f.t += dt * 2.4;
-    f.duck.rotation.y += dt * 12; f.duck.position.y += dt * 1.8;
-    f.duck.scale.setScalar(Math.max(.01, (f.f ? f.f.s : 1) * (1 - f.t)));
+  } else if(H.flying){   // the caught duck arcs over into the basket and lands on the pile
+    const f = H.flying, o = f.duck;
+    if(!f.from){
+      f.from = o.position.clone(); f.s0 = o.scale.x;
+      if(basketDucks.length >= 22) scene.remove(basketDucks.shift());   // keep the heap tidy
+      f.to = basketSlot(basketDucks.length, new THREE.Vector3()); f.ry = rnd(0, 6.28);
+    }
+    f.t = Math.min(1, f.t + dt * 1.7);
+    const e = f.t, h = Math.max(f.from.y, f.to.y) + 1.6;
+    o.position.set(f.from.x + (f.to.x - f.from.x) * e, (1 - e) * (1 - e) * f.from.y + 2 * (1 - e) * e * h + e * e * f.to.y, f.from.z + (f.to.z - f.from.z) * e);
+    o.rotation.set(Math.sin(e * 9) * .3 * (1 - e), f.ry + (1 - e) * 8, Math.cos(e * 7) * .25 * (1 - e));
+    o.scale.setScalar(f.s0 + (.5 - f.s0) * e);
     if(f.t >= 1){
-      if(f.f){ f.f.o.visible = false; f.f.gone = rnd(2, 4); }
-      else scene.remove(f.duck);
+      o.rotation.set(rnd(-.15, .15), f.ry, rnd(-.15, .15));
+      basketDucks.push(o); sfx.plop && sfx.plop();
+      basketG.scale.set(1.06, .92, 1.06); f.squash = true;
       H.flying = null;
     }
   }
+  basketG.scale.lerp(new THREE.Vector3(1, 1, 1), 1 - Math.exp(-10 * dt));
 
   hook.position.set(H.x, H.y, H.z);
   hook.rotation.set(Math.max(-.5, Math.min(.5, H.vz * .06)), 0, Math.max(-.5, Math.min(.5, -H.vx * .06)));
