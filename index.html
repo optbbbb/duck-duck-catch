@@ -1358,11 +1358,43 @@ function ringWorld(s, out){
 
 // ================= rod & hook =================
 const rodGroup = new THREE.Group(); scene.add(rodGroup);
-const rod = new THREE.Mesh(new THREE.CylinderGeometry(.014, .034, 1, 14), phys('#2b2b30', .25, {clearcoat:1}));
-const handle = new THREE.Mesh(new THREE.CylinderGeometry(.055, .06, 1, 16), phys(TAN, .3, {clearcoat:1, emissive:TAN, emissiveIntensity:.25}));
-const reel = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .09, 28), chrome);
-[rod, handle, reel].forEach(m => { m.castShadow = true; scene.add(m); });
-const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+// a proper rod, built along local +y from the reel seat (y = 0): butt cap, cork grip, reel, blank, guides, tangerine tip
+const ROD = new THREE.Group(); scene.add(ROD);
+const corkC = document.createElement('canvas'); corkC.width = 64; corkC.height = 128;
+{ const x = corkC.getContext('2d'); x.fillStyle = '#d6b48a'; x.fillRect(0, 0, 64, 128);
+  for(let i = 0; i < 700; i++){ x.fillStyle = Math.random() < .5 ? 'rgba(140,96,52,.35)' : 'rgba(255,240,215,.35)'; x.fillRect(Math.random() * 64, Math.random() * 128, 1 + Math.random() * 2, 1 + Math.random() * 1.5); } }
+const corkT = new THREE.CanvasTexture(corkC); corkT.wrapS = corkT.wrapT = THREE.RepeatWrapping; corkT.repeat.set(2, 3);
+if('encoding' in corkT) corkT.encoding = THREE.sRGBEncoding;
+const corkM = new THREE.MeshStandardMaterial({map:corkT, roughness:.85});
+const blankM = phys('#2b2b30', .22, {clearcoat:1, clearcoatRoughness:.15});
+const tanM = phys(TAN, .25, {clearcoat:1, emissive:TAN, emissiveIntensity:.15});
+const rodPart = (geo, mat, y, x = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, 0); m.rotation.z = rz; m.castShadow = true; ROD.add(m); return m; };
+rodPart(G.cyl(.075, .07, .1, 24), tanM, -1.0);                      // butt cap
+rodPart(G.cyl(.064, .07, .72, 24), corkM, -.6);                     // rear cork grip
+rodPart(G.cyl(.068, .068, .025, 24), blankM, -.27);                 // winding band
+rodPart(G.cyl(.05, .05, .26, 20), chrome, -.1);                     // reel seat
+rodPart(G.cyl(.056, .046, .22, 20), corkM, .14);                    // fore grip
+rodPart(G.cyl(.048, .048, .02, 20), tanM, .26);                     // trim ring
+// spinning reel hanging under the seat
+rodPart(G.cyl(.012, .012, .16, 8), chrome, -.1, -.08, Math.PI / 2); // reel foot
+const reelBody = rodPart(G.cyl(.1, .1, .11, 32), chrome, -.1, -.2, Math.PI / 2);
+rodPart(G.cyl(.104, .104, .03, 32), tanM, -.1, -.2, Math.PI / 2).position.z = 0;
+rodPart(G.cyl(.06, .08, .07, 24), blankM, -.1, -.28, Math.PI / 2);  // spool cover
+rodPart(G.cyl(.01, .01, .13, 8), chrome, -.04, -.2).position.z = .08;  // crank arm
+rodPart(G.sph(.026, 14), tanM, .03, -.2).position.z = .08;           // crank knob
+// blank and tip: scaled to the live length every frame
+const blank = rodPart(G.cyl(.012, .03, 1, 16), blankM, 0);
+const rodTip = rodPart(G.cyl(.009, .012, 1, 12), tanM, 0);
+// guides: little chrome rings on stems, on the reel side
+const GUIDE_F = [.3, .5, .66, .8, .92];
+const guides = GUIDE_F.map((f, i) => {
+  const g = new THREE.Group(); ROD.add(g);
+  const r = .042 - i * .005;
+  mk(g, new THREE.TorusGeometry(r, .007, 8, 24), chrome, -.05 - r, 0, 0, Math.PI / 2, 0, 0);
+  mk(g, G.cyl(.006, .006, .05, 6), chrome, -.025, 0, 0, 0, 0, Math.PI / 2);
+  g.userData.r = r; return g;
+});
+const guideW = GUIDE_F.map(() => new THREE.Vector3()), reelW = new THREE.Vector3();const lineGeo = new THREE.BufferGeometry().setFromPoints(Array.from({length: GUIDE_F.length + 3}, () => new THREE.Vector3()));
 const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({color:'#2b2b30', transparent:true, opacity:.75}));
 line.frustumCulled = false; scene.add(line);
 const hook = new THREE.Group();
@@ -2140,15 +2172,23 @@ function frame(){
   marker.position.x = target.x; marker.position.z = target.y;
   marker.material.opacity = H.state === 'idle' ? .45 + Math.sin(t * 6) * .15 : .12;
 
-  // rod: carbon blank + cork handle + reel
-  tip.set(H.x + .25, HOOK_UP + 1.9 - Math.max(0, -H.z) * .25 + (H.carry ? .3 : 0), H.z + .35);   // tip hangs right above the hook: long, nearly vertical line
+  // rod: the tip hangs right above the hook, so the line drops long and nearly vertical
+  tip.set(H.x + .25, HOOK_UP + 1.9 - Math.max(0, -H.z) * .25 + (H.carry ? .3 : 0), H.z + .35);
   dir.subVectors(tip, rodBase); const len = dir.length(); dir.normalize();
-  rod.scale.set(1, len, 1); rod.position.copy(rodBase).addScaledVector(dir, len / 2); rod.quaternion.setFromUnitVectors(up, dir);
-  handle.scale.set(1, .7, 1); handle.position.copy(rodBase).addScaledVector(dir, -.25); handle.quaternion.copy(rod.quaternion);
-  reel.position.copy(rodBase).addScaledVector(dir, -.05); reel.position.y -= .12; reel.quaternion.copy(rod.quaternion).multiply(q90);
+  ROD.position.copy(rodBase); ROD.quaternion.setFromUnitVectors(up, dir);
+  const bL = len - .26 - .34;                                       // blank runs from the trim ring to the tip section
+  blank.scale.set(1, bL, 1); blank.position.y = .26 + bL / 2;
+  rodTip.scale.set(1, .34, 1); rodTip.position.y = len - .17;
+  ROD.updateMatrixWorld(true);
   const lp = lineGeo.attributes.position;
-  lp.setXYZ(0, tip.x, tip.y, tip.z); lp.setXYZ(1, H.x + .08, H.y + .22, H.z); lp.needsUpdate = true;
-
+  reelW.set(-.2, -.02, 0); ROD.localToWorld(reelW); lp.setXYZ(0, reelW.x, reelW.y, reelW.z);
+  guides.forEach((g, i) => {
+    g.position.y = .26 + (len - .26) * GUIDE_F[i];
+    guideW[i].set(-.05 - g.userData.r, g.position.y, 0); ROD.localToWorld(guideW[i]);
+    lp.setXYZ(i + 1, guideW[i].x, guideW[i].y, guideW[i].z);
+  });
+  lp.setXYZ(GUIDE_F.length + 1, tip.x, tip.y, tip.z);
+  lp.setXYZ(GUIDE_F.length + 2, H.x + .08, H.y + .22, H.z); lp.needsUpdate = true;
   // splashes / droplets
   for(let i = splashes.length - 1; i >= 0; i--){
     const m = splashes[i]; m.userData.t += dt; const k = Math.max(0, m.userData.t);
