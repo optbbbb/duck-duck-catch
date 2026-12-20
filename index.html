@@ -721,9 +721,37 @@ const OUTFIT = {
   butler:['suit', '#141217', '#ffffff', {shirt:'#fffaf2', bow:'#141217'}],
   santa:['puffer', '#d9342b', '#ffffff', {belt:'#1d1d22'}],
   skier:['puffer', '#2fa6c9', '#ffd23f'],
+  // artists & otaku
+  sculptor:['apron', '#d8d2c6', '#6b5a3a', {shirt:'#9aa3ad'}],
+  potter:['apron', '#b0805a', '#fffaf2', {shirt:'#e9e2d4'}],
+  pianist:['suit', '#141217', '#ffffff', {shirt:'#fffaf2', bow:'#141217'}],
+  conductor:['suit', '#1d1d22', '#d8b14a', {shirt:'#fffaf2', bow:'#fbfbf8', double:true}],
+  violinist:['vest', '#5a2230', '#d8b14a', {shirt:'#fffaf2'}],
+  poet:['coat', '#4a4f6b', '#e9e2d4', {shirt:'#fffaf2'}],
+  calligrapher:['robe', '#f3efe6', '#1d1d22'],
+  fashion:['jacket', '#141217', '#ff4fa8', {shirt:'#fffaf2', shine:true}],
+  mime:['tee', '#fbfbf8', '#1d1d22'],
+  director:['jacket', '#2b2b30', '#e9dcc0', {shirt:'#e9e2d4'}],
+  opera:['robe', '#7a1f2b', '#f2c14e', {stars:true}],
+  otaku:['hoodie', '#4a5a8c', '#ff4fa8'],
+  cosplayer:['jacket', '#ffc4d6', '#9b6bff', {shirt:'#fffaf2', bow:'#ff4fa8'}],
+  maid:['apron', '#fbfbf8', '#1d1d22', {shirt:'#1d1d22'}],
+  mangaka:['hoodie', '#e9e2d4', '#2b2b30'],
+  vtuber:['hoodie', '#b9a3ff', '#7af0d4'],
+  magicalgirl:['robe', '#ff9cc6', '#ffffff', {stars:true}],
+  samurai:['robe', '#2b3a5c', '#d9d2c0'],
+  ninja:['robe', '#1d1d22', '#3a3a44'],
+  mecha:['puffer', '#fbfbf8', '#ff4f3a'],
+  voice:['hoodie', '#e9e2d4', '#ff8a1f'],
 };
+// a stripe of cloth hugging the body at height y (for mime tees etc.)
+function stripeBand(g, mat, y, t = .013){ const r = .357, f = Math.sqrt(Math.max(0, 1 - Math.pow((y - .2) / (r * BY), 2))); mk(g, new THREE.TorusGeometry(r * f, t, 8, 60), mat, 0, y, 0, Math.PI / 2, 0, 0, BX, 1, 1); }
+// cat ears on top of the head
+function catEars(g, outer, inner){ for(const s of [-1, 1]){ mk(g, new THREE.ConeGeometry(.07, .13, 4), outer, HX - .03, .84, s * .11, s * .35, 0, 0); mk(g, new THREE.ConeGeometry(.04, .08, 4), inner, HX - .005, .83, s * .11, s * .35, 0, 0); } }
+// headset band + cups over the head
+function headset(g, pad, cup){ mk(g, new THREE.TorusGeometry(.225, .018, 8, 40, Math.PI), pad, HX - .02, .6, 0, 0, Math.PI / 2, 0); for(const z of [-1, 1]){ mk(g, G.cyl(.07, .07, .05, 24), pad, HX - .02, .6, z * .22, Math.PI / 2, 0, 0); mk(g, G.cyl(.048, .048, .052, 20), cup, HX - .02, .6, z * .222, Math.PI / 2, 0, 0); } }
 const JOBS = [
-  {id:'basic', name:'기본 오리', body:'#ffd23f', pts:8, w:220, plain:true, hat(){}},
+  {id:'basic', name:'기본 오리', body:'#ffd23f', pts:8, w:290, plain:true, hat(){}},
   {id:'builder', name:'건설 인부', body:TAN, pts:10, w:16, hat(g){
     const y = phys('#ffd21f', .3);
     mk(g, G.hemi(.225), y, HX, .74, 0);
@@ -1090,6 +1118,186 @@ const JOBS = [
     mk(g, G.sph(.055, 18), phys('#dcf25a', .6), .02, .3, .4);
     mk(g, G.cyl(.014, .014, .22, 8), phys('#2b2b30', .4), -.1, .3, .36, 0, 0, .5);
     mk(g, new THREE.TorusGeometry(.085, .012, 8, 30), phys(ICE, .3), -.2, .46, .36, 0, 0, .5);
+  }},
+  // ---------- artists ----------
+  {id:'sculptor', name:'조각가', body:'#f1ece4', pts:40, w:7, hat(g){
+    const marble = phys('#f4f2ee', .25, {clearcoat:.6});
+    mk(g, new THREE.BoxGeometry(.1, .08, .1), marble, .34, .22, .4);
+    mk(g, G.sph(.03, 14), marble, .34, .29, .4, 0, 0, 0, 1, .6, 1.8);
+    mk(g, G.sph(.05, 20), marble, .34, .35, .4);
+    mk(g, G.cyl(.01, .01, .2, 8), std('#c3cad2', .3, .9), .14, .3, -.42, .5, 0, .5);
+    mk(g, G.cyl(.016, .016, .08, 8), std('#8a5a30', .6), .19, .38, -.47, .5, 0, .5);
+    mk(g, new THREE.TorusGeometry(.212, .03, 8, 36), cloth('#c4b8a4', .9), HX - .01, .72, 0, Math.PI / 2 - .1, 0, 0);
+  }},
+  {id:'potter', name:'도예가', body:'#f2e2cf', pts:40, w:7, hat(g){
+    const pts = [[0, 0], [.05, 0], [.07, .03], [.078, .07], [.055, .11], [.035, .14], [.046, .165]].map(([x, y]) => new THREE.Vector2(x, y));
+    mk(g, new THREE.LatheGeometry(pts, 28), phys('#c2703f', .55, {side:THREE.DoubleSide}), .34, .2, .4);
+    mk(g, G.cyl(.09, .09, .02, 28), std('#8a8f96', .5, .6), .34, .19, .4);
+    mk(g, new THREE.TorusGeometry(.212, .028, 8, 36), cloth('#d9a066', .9), HX - .01, .72, 0, Math.PI / 2 - .1, 0, 0);
+    [[.3, .12], [.22, -.15], [.35, -.05]].forEach(([y, z]) => mk(g, G.sph(.018, 8), phys('#a5603a', .8), fx(y, z, .357) + .002, y, z, 0, 0, 0, .4, 1, 1.2));
+  }},
+  {id:'pianist', name:'피아니스트', body:'#f7f4ee', pts:50, w:6, hat(g){
+    const kb = new THREE.Group(); kb.position.set(.32, .16, .4); kb.rotation.set(.3, -.2, 0); g.add(kb);
+    mk(kb, new THREE.BoxGeometry(.25, .03, .09), phys('#141217', .2, {clearcoat:1}), 0, 0, 0);
+    for(let i = 0; i < 7; i++) mk(kb, new THREE.BoxGeometry(.03, .012, .06), phys('#ffffff', .3), -.09 + i * .03, .02, .012);
+    for(const i of [0, 1, 3, 4, 5]) mk(kb, new THREE.BoxGeometry(.016, .016, .035), phys('#141217', .3), -.075 + i * .03, .028, -.004);
+    mk(g, G.sph(.2, 24), phys('#2b2b30', .45), HX - .04, .72, 0, 0, 0, .2, 1.05, .55, 1.08);   // slick side-part
+  }},
+  {id:'conductor', name:'지휘자', body:'#fbf6ec', pts:50, w:6, hat(g){
+    const hair = cloth('#f4f2ee', .95);
+    [[-.05, .8, .12], [-.08, .82, -.1], [-.13, .72, .17], [-.15, .73, -.16], [0, .84, 0], [-.18, .62, 0]].forEach(([x, y, z]) => mk(g, G.sph(.085, 14), hair, HX + x, y, z));
+    mk(g, G.cyl(.006, .004, .34, 8), phys('#ffffff', .3), .38, .48, .38, 0, 0, -.9);
+    mk(g, G.sph(.017, 10), std('#6b3f22', .5), .26, .38, .38);
+  }},
+  {id:'violinist', name:'바이올리니스트', body:'#fff1e6', pts:50, w:6, hat(g){
+    const vi = new THREE.Group(); vi.position.set(.26, .36, .36); vi.rotation.set(.2, .3, -.9); g.add(vi);
+    const wood = phys('#a0451c', .22, {clearcoat:1});
+    mk(vi, G.sph(.07, 20), wood, 0, 0, 0, 0, 0, 0, 1, 1, .35);
+    mk(vi, G.sph(.056, 20), wood, 0, .09, 0, 0, 0, 0, 1, 1, .35);
+    mk(vi, new THREE.BoxGeometry(.024, .17, .02), phys('#1d1d22', .3), 0, .2, .01);
+    mk(vi, new THREE.TorusGeometry(.016, .006, 6, 12), phys('#1d1d22', .3), 0, .3, .01);
+    mk(g, G.cyl(.004, .004, .36, 6), std('#6b3f22', .5), .36, .3, .43, .3, 0, 1.1);
+  }},
+  {id:'poet', name:'시인', body:'#e9e6f2', pts:40, w:7, hat(g){
+    const sc = cloth('#c94a3a', .9);
+    mk(g, new THREE.TorusGeometry(.17, .045, 10, 32), sc, HX - .05, .45, 0, Math.PI / 2, 0, .25);
+    mk(g, new THREE.BoxGeometry(.03, .26, .07), sc, .2, .3, .17, 0, 0, -.2);
+    const q = new THREE.Group(); q.position.set(.33, .4, .4); q.rotation.z = -.5; g.add(q);
+    mk(q, G.sph(.05, 14), cloth('#fffaf2', .8), 0, .09, 0, 0, 0, 0, .35, 1.7, .12);
+    mk(q, G.cyl(.004, .004, .22, 6), std('#d8cfb4', .6), 0, 0, 0);
+    mk(g, G.cyl(.03, .03, .18, 16), std('#efe3c4', .8), -.05, .3, .42, 0, 0, Math.PI / 2);
+  }},
+  {id:'calligrapher', name:'서예가', body:'#f6f1e6', pts:50, w:6, hat(g){
+    const gat = phys('#141217', .35, {transparent:true, opacity:.85});
+    mk(g, G.cyl(.34, .34, .012, 48), gat, HX, .8, 0);
+    mk(g, G.cyl(.11, .12, .18, 28), gat, HX, .9, 0);
+    for(const s of [-1, 1]) mk(g, G.cyl(.005, .005, .3, 6), gat, HX + .05, .66, s * .19, s * .2, 0, 0);
+    mk(g, G.cyl(.016, .016, .32, 10), std('#c9a46a', .6), .3, .35, .4, 0, 0, -.4);
+    mk(g, new THREE.ConeGeometry(.03, .08, 12), phys('#141217', .6), .24, .17, .4, 0, 0, Math.PI - .4);
+  }},
+  {id:'fashion', name:'패션 디자이너', body:'#fbf6ec', pts:50, w:6, hat(g){
+    const tape = cloth('#ffd23f', .6);
+    mk(g, new THREE.TorusGeometry(.175, .012, 6, 36), tape, HX - .05, .45, 0, Math.PI / 2, 0, .25);
+    for(const s of [-1, 1]) mk(g, new THREE.BoxGeometry(.008, .22, .035), tape, fx(.32, s * .09, .36) + .012, .32, s * .09, 0, 0, -.35);
+    mk(g, G.sph(.05, 16), cloth('#d9342b', .7), .05, .3, .43);
+    [['#ffd23f', .03], ['#4f8bff', -.02], ['#ffffff', .0]].forEach(([c, z], i) => mk(g, G.sph(.012, 8), phys(c, .2), .05 + (i - 1) * .025, .355, .43 + z));
+    for(const s of [-1, 1]) mk(g, new THREE.TorusGeometry(.048, .009, 8, 24), phys('#141217', .2), .405, .665, s * .085, 0, Math.PI / 2, 0);
+  }},
+  {id:'mime', name:'마임 아티스트', body:'#ffffff', pts:40, w:7, hat(g){
+    const blk = cloth('#1d1d22', .7);
+    for(const y of [.18, .28, .38]) stripeBand(g, blk, y);
+    mk(g, G.sph(.2, 28), std('#1d1d22', .85), HX - .03, .815, 0, 0, 0, .28, 1.25, .36, 1.2);
+    mk(g, new THREE.TorusGeometry(.17, .035, 10, 32), cloth('#d9342b', .8), HX - .05, .45, 0, Math.PI / 2, 0, .25);
+    for(const s of [-1, 1]) mk(g, new THREE.BoxGeometry(.006, .05, .012), std('#1d1d22', .5), .375, .75, s * .1, 0, 0, s * .3);
+  }},
+  {id:'director', name:'영화감독', body:'#f2ead8', pts:50, w:6, hat(g){
+    const cb = new THREE.Group(); cb.position.set(.33, .26, .4); cb.rotation.set(0, -.3, -.15); g.add(cb);
+    const blk = phys('#1d1d22', .4), wht = phys('#ffffff', .4);
+    mk(cb, new THREE.BoxGeometry(.02, .12, .17), blk, 0, 0, 0);
+    mk(cb, new THREE.BoxGeometry(.022, .03, .17), wht, 0, .08, 0, .25, 0, 0);
+    for(let i = 0; i < 4; i++) mk(cb, new THREE.BoxGeometry(.024, .032, .022), blk, 0, .08 + Math.sin(.25) * (-.06 + i * .04), -.06 + i * .04, .25, 0, 0);
+    const cap = cloth('#2b2b30', .7);
+    mk(g, G.hemi(.216), cap, HX, .66, 0, 0, 0, .1);
+    mk(g, new THREE.BoxGeometry(.16, .018, .22), cap, HX + .2, .68, 0, 0, 0, -.3);
+    mk(g, new THREE.ConeGeometry(.07, .2, 20, 1, true), phys(TAN, .4, {side:THREE.DoubleSide}), -.12, .3, -.42, 0, 0, Math.PI / 2);
+  }},
+  {id:'opera', name:'오페라 가수', body:'#fff0e0', pts:60, w:5, hat(g){
+    const steel = std('#c3cad2', .25, .9);
+    mk(g, G.hemi(.226), steel, HX, .7, 0);
+    for(const s of [-1, 1]) mk(g, new THREE.ConeGeometry(.04, .2, 16), std('#fbf6ec', .5), HX - .02, .88, s * .2, s * .6, 0, 0);
+    for(const s of [-1, 1]) for(let i = 0; i < 4; i++) mk(g, G.sph(.042 - i * .004, 12), cloth('#ffd23f', .9), HX - .08, .56 - i * .07, s * .2);
+    [[.5, .9, .1], [.56, .8, -.08]].forEach(([x, y, z]) => mk(g, new THREE.TorusGeometry(.025, .007, 6, 16), phys('#f2c14e', .2, {emissive:'#f2c14e', emissiveIntensity:.5}), x, y, z));
+  }},
+  // ---------- otaku ----------
+  {id:'otaku', name:'오타쿠', body:'#eef0ff', pts:40, w:8, hat(g){
+    mk(g, new THREE.TorusGeometry(.214, .02, 8, 40), cloth('#ffffff', .7), HX - .01, .72, 0, Math.PI / 2 - .1, 0, 0);
+    mk(g, G.cyl(.03, .03, .01, 16), phys('#d9342b', .4), HX + .21, .735, 0, 0, 0, Math.PI / 2);
+    for(const s of [-1, 1]) mk(g, new THREE.TorusGeometry(.045, .008, 8, 24), phys('#1d1d22', .3), .4, .665, s * .085, 0, Math.PI / 2, 0);
+    for(const [c, z] of [['#ff4fa8', .42], ['#7af0d4', -.42]]){
+      mk(g, G.cyl(.016, .016, .24, 10), phys(c, .2, {emissive:c, emissiveIntensity:1}), .22, .46, z, 0, 0, -.3);
+      mk(g, G.cyl(.02, .02, .07, 10), phys('#1d1d22', .3), .18, .32, z, 0, 0, -.3);
+    }
+    mk(g, new THREE.BoxGeometry(.12, .26, .24), cloth('#2b2b30', .7), -.38, .32, 0);
+    mk(g, G.cyl(.025, .025, .3, 12), cloth('#ff4fa8', .6), -.42, .55, .06, 0, 0, .3);
+    mk(g, G.cyl(.025, .025, .26, 12), cloth('#ffd23f', .6), -.4, .52, -.06, 0, 0, .2);
+  }},
+  {id:'cosplayer', name:'코스플레이어', body:'#fff0f6', pts:50, w:7, hat(g){
+    catEars(g, cloth('#fbfbf8', .8), cloth('#ff9cc6', .8));
+    mk(g, G.cyl(.008, .008, .28, 8), phys('#ffffff', .3), .32, .35, .4, 0, 0, -.3);
+    mk(g, new THREE.OctahedronGeometry(.05), phys('#ffd23f', .15, {emissive:'#ffd23f', emissiveIntensity:.5}), .37, .5, .4);
+    mk(g, new THREE.ConeGeometry(.02, .12, 8), cloth('#fbfbf8', .8), -.42, .3, 0, 0, 0, 1.2);   // little tail
+  }},
+  {id:'maid', name:'메이드', body:'#fff6ee', pts:50, w:7, hat(g){
+    const fr = cloth('#ffffff', .8);
+    mk(g, new THREE.TorusGeometry(.222, .014, 8, 40, Math.PI), cloth('#1d1d22', .6), HX - .03, .6, 0, 0, Math.PI / 2, 0);
+    for(let i = 0; i < 9; i++){ const th = .35 + i * (Math.PI - .7) / 8; mk(g, G.sph(.033, 10), fr, HX - .03, .6 + .235 * Math.sin(th), .235 * Math.cos(th)); }
+    const pl = new THREE.Group(); pl.position.set(.33, .24, .4); g.add(pl);
+    mk(pl, G.cyl(.1, .08, .015, 28), phys('#ffffff', .2, {clearcoat:1}), 0, 0, 0);
+    mk(pl, G.sph(.07, 20), phys('#ffd23f', .45), 0, .025, 0, 0, 0, 0, 1, .45, .7);
+    for(const s of [-1, 1]) mk(pl, G.sph(.014, 8), phys('#d9342b', .3), .0, .06, s * .012);
+    mk(pl, new THREE.ConeGeometry(.02, .025, 8), phys('#d9342b', .3), 0, .047, 0, Math.PI, 0, 0);
+  }},
+  {id:'mangaka', name:'만화가', body:'#f4f1ea', pts:40, w:8, hat(g){
+    const bd = new THREE.Group(); bd.position.set(.33, .3, .38); bd.rotation.set(0, -.4, -.2); g.add(bd);
+    mk(bd, new THREE.BoxGeometry(.012, .22, .17), phys('#ffffff', .6), 0, 0, 0);
+    const ink = phys('#1d1d22', .5);
+    for(const [y, z, h, w] of [[.055, .04, .08, .06], [.055, -.04, .08, .06], [-.045, 0, .09, .14]]){
+      mk(bd, new THREE.BoxGeometry(.014, h, w), ink, 0, y, z);
+      mk(bd, new THREE.BoxGeometry(.016, h - .012, w - .012), phys('#ffffff', .6), 0, y, z);
+    }
+    mk(g, G.cyl(.01, .01, .22, 8), ink, HX - .05, .74, .2, .8, 0, .6);
+    mk(g, new THREE.TorusGeometry(.214, .024, 8, 40), cloth('#2b2b30', .7), HX - .01, .72, 0, Math.PI / 2 - .1, 0, 0);
+  }},
+  {id:'vtuber', name:'버튜버', body:'#eaf9ff', pts:60, w:6, hat(g){
+    const glow = phys('#7af0d4', .2, {emissive:'#7af0d4', emissiveIntensity:.8});
+    catEars(g, cloth('#b9a3ff', .7), glow);
+    mk(g, new THREE.TorusGeometry(.32, .012, 8, 56), phys('#7af0d4', .2, {emissive:'#7af0d4', emissiveIntensity:1, transparent:true, opacity:.6}), HX - .28, .65, 0, 0, Math.PI / 2, 0);
+    const boom = mk(g, G.cyl(.006, .006, .3, 8), phys('#1d1d22', .3), .315, .575, .15);
+    boom.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(.27, -.05, -.14).normalize());
+    mk(g, G.sph(.022, 12), glow, .45, .55, .08);
+    [[.05, .9, .15], [-.05, .95, -.14]].forEach(([x, y, z]) => mk(g, new THREE.OctahedronGeometry(.03), phys('#ff9cc6', .1, {emissive:'#ff9cc6', emissiveIntensity:.6}), x, y, z));
+  }},
+  {id:'magicalgirl', name:'마법소녀', body:'#fff0f6', pts:70, w:5, hat(g){
+    const pk = cloth('#ff4fa8', .6);
+    for(const s of [-1, 1]) mk(g, G.sph(.09, 16), pk, HX - .06, .86, s * .1, 0, 0, 0, .5, .8, 1.2);
+    mk(g, G.sph(.04, 12), pk, HX - .06, .86, 0);
+    mk(g, G.cyl(.01, .01, .3, 8), phys('#fffaf2', .3), .3, .36, .4, 0, 0, -.35);
+    const h = new THREE.Group(); h.position.set(.36, .53, .4); g.add(h);
+    const hm = phys('#ff4fa8', .15, {emissive:'#ff4fa8', emissiveIntensity:.5});
+    for(const s of [-1, 1]) mk(h, G.sph(.035, 14), hm, 0, .02, s * .028);
+    mk(h, new THREE.ConeGeometry(.056, .07, 16), hm, 0, -.03, 0, Math.PI, 0, 0);
+  }},
+  {id:'samurai', name:'사무라이', body:'#f3ecdf', pts:60, w:6, hat(g){
+    mk(g, G.cyl(.03, .03, .14, 12), cloth('#141217', .6), HX - .04, .83, 0, 0, 0, Math.PI / 2);
+    const k = new THREE.Group(); k.position.set(.02, .12, .38); k.rotation.set(0, 0, .35); g.add(k);
+    mk(k, G.cyl(.018, .018, .5, 10), phys('#141217', .3, {clearcoat:.8}), 0, 0, 0, 0, 0, Math.PI / 2);
+    mk(k, G.cyl(.042, .042, .012, 16), gold, .255, 0, 0, 0, 0, Math.PI / 2);
+    mk(k, G.cyl(.02, .02, .15, 10), cloth('#d9d2c0', .8), .34, 0, 0, 0, 0, Math.PI / 2);
+  }},
+  {id:'ninja', name:'닌자', body:'#3a3a44', pts:50, w:7, hat(g){
+    mk(g, new THREE.TorusGeometry(.214, .024, 8, 40), cloth('#1d1d22', .7), HX - .01, .72, 0, Math.PI / 2 - .1, 0, 0);
+    mk(g, new THREE.BoxGeometry(.02, .05, .1), std('#c3cad2', .25, .9), HX + .21, .73, 0, 0, 0, -.1);
+    for(const s of [-1, 1]) mk(g, new THREE.BoxGeometry(.02, .22, .04), cloth('#d9342b', .8), HX - .26, .62, s * .04, s * .3, 0, .6);
+    const sh = new THREE.Group(); sh.position.set(.34, .3, .42); g.add(sh);
+    const st = std('#c3cad2', .25, .9);
+    for(let i = 0; i < 4; i++){ const a = i * Math.PI / 2; mk(sh, new THREE.ConeGeometry(.022, .08, 4), st, Math.cos(a) * .04, Math.sin(a) * .04, 0, 0, 0, a - Math.PI / 2); }
+    mk(sh, G.sph(.02, 10), st, 0, 0, 0);
+  }},
+  {id:'mecha', name:'메카 파일럿', body:'#f2f4f8', pts:70, w:5, hat(g){
+    const shell = phys('#fbfbf8', .25, {clearcoat:1}), red = phys('#ff4f3a', .3);
+    mk(g, G.hemi(.235), shell, HX, .68, 0);
+    mk(g, G.cyl(.236, .236, .04, 32, true), red, HX, .72, 0);
+    for(const s of [-1, 1]) mk(g, new THREE.BoxGeometry(.06, .1, .03), red, HX - .02, .7, s * .24);
+    mk(g, G.cyl(.008, .008, .16, 6), red, HX - .06, .96, .1, .35, 0, 0);
+    mk(g, G.sph(.016, 8), phys('#7af0d4', .2, {emissive:'#7af0d4', emissiveIntensity:1}), HX - .06, 1.04, .13);
+  }},
+  {id:'voice', name:'성우', body:'#fff4e4', pts:40, w:7, hat(g){
+    headset(g, phys('#1d1d22', .4), phys('#ff8a1f', .3));
+    const mc = new THREE.Group(); mc.position.set(.64, .56, .05); g.add(mc);
+    mk(mc, G.cyl(.035, .035, .1, 16), chrome, 0, 0, 0);
+    mk(mc, G.sph(.036, 16), std('#8a8f96', .6, .5), 0, .05, 0);
+    mk(mc, new THREE.TorusGeometry(.07, .006, 6, 24), phys('#1d1d22', .3), -.07, .03, 0, 0, Math.PI / 2, 0);
+    mk(mc, new THREE.CircleGeometry(.07, 24), phys('#1d1d22', .6, {transparent:true, opacity:.3, side:THREE.DoubleSide}), -.07, .03, 0, 0, Math.PI / 2, 0);
   }},
   {id:'thief',name:'도둑', body:'#2b2b33', pts:-30, w:9, bad:true, hat(g){
     mk(g, G.hemi(.222), std('#4a4a55', .95), HX, .73, 0);
@@ -1764,6 +1972,27 @@ const POP_LINES = {   // each job has a few, one is picked at random
   cowboy:[['꽥. 이 연못은 내가 접수한다 🤠', 'Yeehaw!'], ['꽥. ㅋㅋ 이게 웬 떡,\n연하남 개꿀~', 'Lucky me!']],
   tennis:[['꽥! 오늘도 나이스 샷, 럭키비키', 'Ace your day!'], ['꽥. 바보균 옮을까 두렵다.\n그냥 무시해야지.', 'Ignoring you. Dumb is contagious.']],
   surfer:[['꽥~ 중꺾마, 파도는 또 와 🌊', 'Never give up!'], ['꽥. 사랑이 하고 싶어요.', 'I want to fall in love.']],
+  sculptor:[['꽥. 깎다 보니 나였음 🗿', 'I carved myself.'], ['꽥… 원래 다 깎아내는 거야.\n미련도.', 'Chip away the regrets too.']],
+  potter:[['꽥~ 오늘의 나, 물레처럼 빙글빙글', 'Spinning like my wheel.'], ['꽥. 깨져도 괜찮아,\n다시 빚으면 돼', 'Broken? Just mold again.']],
+  pianist:[['꽥. 피아노 치는 오리 처음 봄? 🎹', 'First time seeing a pianist duck?'], ['꽥~ 감정은 포르테,\n텐션은 피아니시모', 'Forte feelings, piano tension.']],
+  conductor:[['꽥! 다들 내 박자에 맞춰', 'Follow my tempo!'], ['꽥. 인생은 즉흥곡,\n지휘는 나', 'Life is improv. I conduct.']],
+  violinist:[['꽥~ 오늘 감성 비브라토 들어갑니다 🎻', 'Vibrato mood today.'], ['꽥. 줄 끊어져도\n연주는 계속', 'The show goes on.']],
+  poet:[['꽥… 물 위에 쓴 시는\n금방 번져', 'Poems on water blur fast.'], ['꽥. 오늘 기분 3행시:\n꽥, 꽥, 꽥', 'Today in three words: quack quack quack.']],
+  calligrapher:[['꽥. 한 획에 인생을 담았다 🖌️', 'One stroke, one life.'], ['꽥~ 먹 갈다가 멍 때림', 'Spaced out grinding ink.']],
+  fashion:[['꽥. 이건 패션이야,\n너는 몰라도 돼', "It's fashion. You wouldn't get it."], ['꽥~ 오늘 핏 미쳤다 ✂️', 'The fit is insane today.']],
+  mime:[['……… (보이지 않는 벽에 갇힘)', '(trapped in an invisible wall)'], ['꽥— 아, 말하면 안 되는데', 'Oops, I was not supposed to talk.']],
+  director:[['꽥! 컷! 다시 가자 🎬', 'Cut! One more time!'], ['꽥. 방금 그 표정,\n오스카각', 'That face? Oscar material.']],
+  opera:[['꽤애애애애액~♪ 🎶', 'Quaaaaaack~♪'], ['꽥. 고음 올라가면\n유리잔 조심', 'Mind the glasses on my high note.']],
+  otaku:[['꽥! 최애가 숨 쉬는 것도\n국룰', 'My bias breathing is canon.'], ['꽥… 덕질은 끝나지 않아,\n쉴 뿐', 'Fandom never ends, it just rests.']],
+  cosplayer:[['꽥냥~ 오늘은 고양이 컨셉이다냥 🐾', 'Cat mode today, nya!'], ['꽥. 캐릭터 몰입 100%,\n본체는 퇴근함', 'Fully in character. Real me clocked out.']],
+  maid:[['꽥! 어서 오세요 주인님~ 💕', 'Welcome home, master!'], ['꽥. 맛있어져라 꽥꽥,\n하트 그려드릴게요', 'Get tasty, quack quack!']],
+  mangaka:[['꽥… 마감 3시간 전,\n아직 콘티', 'Three hours to deadline, still sketching.'], ['꽥. 다음 화에서 계속\n(휴재 아님)', 'To be continued (not a hiatus).']],
+  vtuber:[['꽥~ 구독, 좋아요,\n꽥 눌러주세요', 'Like, subscribe, and quack!'], ['꽥. 방금 방송사고 아님,\n컨셉임', 'Not a stream accident. It is the concept.']],
+  magicalgirl:[['꽥! 사랑의 힘으로\n너를 낚겠다 ✨', 'With the power of love, I will catch you!'], ['꽥. 변신 중엔\n공격 금지인 거 알지?', 'No attacking during transformation.']],
+  samurai:[['꽥. 베었다…\n너의 마음을', 'I cut... your heart.'], ['꽥~ 칼은 뽑지 않을 때\n가장 강하다', 'A sword is strongest in its sheath.']],
+  ninja:[['… 꽥 (이미 뒤에 있음)', '...already behind you.'], ['꽥. 들켰다면\n그건 일부러야', 'If you saw me, I let you.']],
+  mecha:[['꽥! 타라, 오리.\n안 타면 돌아가', 'Get in the mecha, duck.'], ['꽥. 동기화율 400% 돌파', 'Sync rate over 400%.']],
+  voice:[['꽥 (저음) …꽥 (고음)', 'Low quack… high quack.'], ['꽥. 이 목소리\n어디서 들어본 것 같지?', 'Sounds familiar, right?']],
   barista:[['꽥 아아 한 잔 수혈 완료 ☕', 'Coffee first!'], ['꽥. 대체 뭐 때문에\n갈수록 지능이\n떨어지는 거야….?', 'Why am I getting dumber?']],
   astronaut:[['꽥꽥 우주 최강 텐션 가보자고 🚀', "Let's go!"], ['꽥. 세상에서 가장\n다정하게 달래줄 거야.', 'I will comfort you, gently.']],
   gyul:[['꽥! 귤 까먹듯 걱정도 까먹자 🍊', 'Stay juicy!'], ['꽥. 귀엽다고 느끼는 것부터가\n사랑의 시작이에요!', 'Cute is where love begins!']],
