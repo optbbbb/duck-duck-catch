@@ -1358,12 +1358,12 @@ function ringWorld(s, out){
 
 // ================= rod & hook =================
 const rodGroup = new THREE.Group(); scene.add(rodGroup);
-const rod = new THREE.Mesh(new THREE.CylinderGeometry(.02, .046, 1, 16), phys('#fffaf2', .2, {clearcoat:1, emissive:'#fffaf2', emissiveIntensity:.15}));
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(.014, .034, 1, 14), phys('#fffaf2', .2, {clearcoat:1, emissive:'#fffaf2', emissiveIntensity:.15}));
 const handle = new THREE.Mesh(new THREE.CylinderGeometry(.055, .06, 1, 16), phys(TAN, .3, {clearcoat:1, emissive:TAN, emissiveIntensity:.25}));
 const reel = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .09, 28), chrome);
 [rod, handle, reel].forEach(m => { m.castShadow = true; scene.add(m); });
 const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({color:'#ffffff', transparent:true, opacity:.85}));
+const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({color:'#2b2b30', transparent:true, opacity:.75}));
 line.frustumCulled = false; scene.add(line);
 const hook = new THREE.Group();
 mk(hook, new THREE.TorusGeometry(.08, .016, 10, 28, Math.PI * 1.4), chrome, 0, -.1, 0, 0, 0, Math.PI * .8);
@@ -1371,13 +1371,13 @@ mk(hook, G.cyl(.016, .016, .2, 8), chrome, .08, 0, 0);
 mk(hook, G.sph(.075, 24), phys(TAN, .2), .08, .15, 0, 0, 0, 0, 1, 1.25, 1);
 mk(hook, G.cyl(.076, .076, .03, 24), phys('#ffffff', .2), .08, .15, 0);
 shadowed(hook); scene.add(hook);
-const marker = new THREE.Mesh(new THREE.RingGeometry(.22, .27, 40), new THREE.MeshBasicMaterial({color:'#ffffff', transparent:true, opacity:.5, depthWrite:false}));
+const marker = new THREE.Mesh(new THREE.RingGeometry(.2, .28, 48), new THREE.MeshBasicMaterial({color:TAN, transparent:true, opacity:.85, depthWrite:false}));
 marker.rotation.x = -Math.PI / 2; marker.position.y = .07; scene.add(marker);
 
 const HOOK_UP = 2.25;
 const H = {x:0, z:2.6, vx:0, vz:0, y:HOOK_UP, state:'idle', carry:null, slot:null, splashed:false, flying:null};
 const target = new THREE.Vector2(0, 2.6);
-const rodBase = new THREE.Vector3(2.55, 2.55, 5.3);
+const rodBase = new THREE.Vector3(3.4, 3.3, 6.9);
 
 // ================= splashes & droplets =================
 const splashes = [], drops = [];
@@ -2141,7 +2141,7 @@ function frame(){
   marker.material.opacity = H.state === 'idle' ? .45 + Math.sin(t * 6) * .15 : .12;
 
   // rod: carbon blank + cork handle + reel
-  tip.set(H.x * .5 + .95, 4.55 + (H.carry ? .35 : 0), H.z * .5 + 2.2);
+  tip.set(H.x + .8, HOOK_UP + 2.1 + (H.carry ? .3 : 0), H.z + 1.25);   // just above and in front of the hook, so the rod never crosses the pool
   dir.subVectors(tip, rodBase); const len = dir.length(); dir.normalize();
   rod.scale.set(1, len, 1); rod.position.copy(rodBase).addScaledVector(dir, len / 2); rod.quaternion.setFromUnitVectors(up, dir);
   handle.scale.set(1, .7, 1); handle.position.copy(rodBase).addScaledVector(dir, -.25); handle.quaternion.copy(rod.quaternion);
