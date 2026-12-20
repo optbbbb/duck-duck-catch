@@ -156,7 +156,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 <div id="banner"></div>
 <div id="toast"></div>
 <button id="mute" type="button" aria-label="배경음악 켜기/끄기 (M)" aria-pressed="true">♪</button>
-<div id="hint">바늘을 옮기고 클릭(손 떼기)이나 스페이스로 내려 고리를 거세요 · 귤과 헛손질은 감점</div>
+<div id="hint">바늘을 옮기고 클릭(손 떼기)이나 스페이스로 내려 고리를 거세요 · 링이 하얗게 작아질 때 내리면 PERFECT ×1.5 · 귤과 헛손질은 감점</div>
 <div id="panel"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1980,9 +1980,16 @@ canvas.addEventListener('pointermove', aim);
 canvas.addEventListener('pointerdown', e => { audio(); aim(e); try{ canvas.setPointerCapture(e.pointerId); }catch(_){} });
 canvas.addEventListener('pointerup', e => { aim(e); drop(); });
 addEventListener('keydown', e => { if(e.code === 'Space' && state.phase === 'play'){ e.preventDefault(); drop(); } });
-function drop(){ if(H.state === 'idle'){ H.state = 'down'; sfx.drop(); } }
+function drop(){
+  if(H.state !== 'idle') return;
+  H.state = 'down'; sfx.drop();
+  H.perfect = !!(lockS && lockS.duck && lockPulse < -.55);
+  H.home = H.perfect;
+  if(lockS && lockS.duck && !H.perfect){ ringWorld(lockS, lockP); H.home = Math.hypot(lockP.x - H.x, lockP.z - H.z) < .28; }
+}
+let lockPulse = 0;
 // aim assist: the nearest ring near the hook lights up, and a dropped hook homes in on it
-const LOCK_R = .8;
+const LOCK_R = .5;
 let lockS = null;
 const lockP = new THREE.Vector3();
 const lockRing = new THREE.Mesh(new THREE.TorusGeometry(.2, .028, 10, 40), new THREE.MeshBasicMaterial({color:TAN, transparent:true, opacity:.9, depthWrite:false}));
@@ -2021,8 +2028,10 @@ function landed(job, col){
     const now = performance.now() / 1000;
     state.combo = now - state.lastCatch < 3 ? state.combo + 1 : 1; state.lastCatch = now;
     state.maxCombo = Math.max(state.maxCombo, state.combo);
-    p = Math.round(job.pts * mult()); state.score += p;
-    pop('+' + p, job.pts >= 50 ? 'rare' : '', at);
+    const pf = !!H.perfect; H.perfect = false;
+    p = Math.round(job.pts * mult() * (pf ? 1.5 : 1)); state.score += p;
+    pop((pf ? 'PERFECT +' : '+') + p, pf || job.pts >= 50 ? 'rare' : '', at);
+    if(pf && job.pts < 50){ sfx.rare(); flash(); }
     burst(H.x, H.y - .6, H.z, job.pts >= 50 ? '#ffd21f' : '#ffffff', job.pts >= 50 ? 2.6 : 1.3);
     confetti(H.x, H.y, H.z, job.pts >= 50 ? 90 : 26);
     shake = job.pts >= 50 ? .16 : .06;
@@ -2132,9 +2141,11 @@ function frame(){
   let gx = target.x, gz = target.y;
   if(lockS && lockS.duck){
     ringWorld(lockS, lockP);
-    if(H.state === 'down'){ gx = lockP.x; gz = lockP.z; }            // homing: follow the duck while dropping
+    if(H.state === 'down' && H.home){ gx = lockP.x; gz = lockP.z; }   // homing only for PERFECT timing or a close aim
     lockRing.visible = true; lockRing.position.set(lockP.x, lockP.y + .02, lockP.z);
-    const pl = 1 + Math.sin(t * 9) * .12; lockRing.scale.set(pl, pl, pl);
+    lockPulse = Math.sin(t * 6.5);                                     // ring breathes; drop when it's tightest
+    const pl = H.state === 'idle' ? 1.05 + lockPulse * .42 : .7; lockRing.scale.set(pl, pl, pl);
+    lockRing.material.color.set(H.state === 'idle' && lockPulse < -.55 ? '#ffffff' : TAN);
   } else lockRing.visible = false;
   if(H.state !== 'up'){ H.vx += (gx - H.x) * 110 * dt; H.vz += (gz - H.z) * 110 * dt; }   // snappy, no overshoot
   const damp = Math.exp(-19 * dt);
