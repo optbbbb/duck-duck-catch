@@ -1981,6 +1981,21 @@ canvas.addEventListener('pointerdown', e => { audio(); aim(e); try{ canvas.setPo
 canvas.addEventListener('pointerup', e => { aim(e); drop(); });
 addEventListener('keydown', e => { if(e.code === 'Space' && state.phase === 'play'){ e.preventDefault(); drop(); } });
 function drop(){ if(H.state === 'idle'){ H.state = 'down'; sfx.drop(); } }
+// aim assist: the nearest ring near the hook lights up, and a dropped hook homes in on it
+const LOCK_R = .8;
+let lockS = null;
+const lockP = new THREE.Vector3();
+const lockRing = new THREE.Mesh(new THREE.TorusGeometry(.2, .028, 10, 40), new THREE.MeshBasicMaterial({color:TAN, transparent:true, opacity:.9, depthWrite:false}));
+lockRing.rotation.x = Math.PI / 2; lockRing.visible = false; lockRing.renderOrder = 5; scene.add(lockRing);
+function findLock(){
+  let best = null, bd = LOCK_R;
+  for(const s of slots){
+    if(!s.duck || s.grow < .9) continue;
+    ringWorld(s, lockP); const d = Math.hypot(lockP.x - target.x, lockP.z - target.y);
+    if(d < bd){ bd = d; best = s; }
+  }
+  return best;
+}
 
 // ================= catching =================
 const tmp = new THREE.Vector3();
@@ -2112,7 +2127,16 @@ function frame(){
     s.duck.rotation.set(Math.cos(t * 1.7 + s.phase) * .05, Math.atan2(Math.sin(ang) * sg, Math.cos(ang) * sg), roll - surge);
   }
   // hook
-  if(H.state !== 'up'){ H.vx += (target.x - H.x) * 110 * dt; H.vz += (target.y - H.z) * 110 * dt; }   // snappy, no overshoot
+  if(H.state === 'idle') lockS = findLock();
+  if(lockS && (!lockS.duck || H.state === 'up')) lockS = H.state === 'idle' ? lockS : null;
+  let gx = target.x, gz = target.y;
+  if(lockS && lockS.duck){
+    ringWorld(lockS, lockP);
+    if(H.state === 'down'){ gx = lockP.x; gz = lockP.z; }            // homing: follow the duck while dropping
+    lockRing.visible = true; lockRing.position.set(lockP.x, lockP.y + .02, lockP.z);
+    const pl = 1 + Math.sin(t * 9) * .12; lockRing.scale.set(pl, pl, pl);
+  } else lockRing.visible = false;
+  if(H.state !== 'up'){ H.vx += (gx - H.x) * 110 * dt; H.vz += (gz - H.z) * 110 * dt; }   // snappy, no overshoot
   const damp = Math.exp(-19 * dt);
   H.vx *= damp; H.vz *= damp; H.x += H.vx * dt; H.z += H.vz * dt;
 
