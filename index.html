@@ -2112,8 +2112,8 @@ function frame(){
     s.duck.rotation.set(Math.cos(t * 1.7 + s.phase) * .05, Math.atan2(Math.sin(ang) * sg, Math.cos(ang) * sg), roll - surge);
   }
   // hook
-  if(H.state !== 'up'){ H.vx += (target.x - H.x) * 38 * dt; H.vz += (target.y - H.z) * 38 * dt; }
-  const damp = Math.exp(-5.5 * dt);
+  if(H.state !== 'up'){ H.vx += (target.x - H.x) * 110 * dt; H.vz += (target.y - H.z) * 110 * dt; }   // snappy, no overshoot
+  const damp = Math.exp(-19 * dt);
   H.vx *= damp; H.vz *= damp; H.x += H.vx * dt; H.z += H.vz * dt;
 
   if(H.state === 'down'){
@@ -2180,12 +2180,12 @@ function frame(){
   marker.material.opacity = H.state === 'idle' ? .45 + Math.sin(t * 6) * .15 : .12;
 
   // rod: the tip hangs right above the hook; it lags, wobbles and bends like a real blank
-  tip.set(.9, 4.7 - (H.carry ? .28 : 0) - (H.state === 'down' ? .08 : 0), 3.3);   // fixed in front: only the line follows the hook, the tip just dips under load
+  tip.set(H.x + .25, HOOK_UP + 1.9 - Math.max(0, -H.z) * .25 + (H.carry ? .3 : 0), H.z + .35);   // tip sits right above the hook, no lag: the line shows exactly where it drops
   if(!RS.init){ RS.tip.copy(tip); RS.prevY = H.y; RS.init = true; }
   {
     const k = Math.min(rdt, 1 / 30);
-    RS.tipV.addScaledVector(cT.subVectors(tip, RS.tip), 70 * k).multiplyScalar(Math.exp(-7.5 * k));  // springy follow, a little overshoot
-    RS.tip.addScaledVector(RS.tipV, k);
+    RS.tip.copy(tip);
+
     const vy = (H.y - RS.prevY) / Math.max(k, 1e-3); RS.prevY = H.y;
     const bT = .12 + (H.carry ? .55 : 0) + (H.state === 'down' ? .1 : 0) + 0;
     RS.bendV += ((bT - RS.bend) * 55 - RS.bendV * 4.5) * k; RS.bend += RS.bendV * k;               // bounces when a duck comes up
