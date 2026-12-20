@@ -1818,13 +1818,7 @@ function duckPop(td){
   sb.textContent = ln[0]; const sm = document.createElement('small'); sm.textContent = ln[1]; sb.appendChild(sm);
   box.hidden = false;
   const kids = [...box.children]; kids.forEach(k => { k.style.animation = 'none'; void k.offsetWidth; k.style.animation = ''; });
-  quack(1.15, .42); quack(1.3, .62);
-  try{
-    if('speechSynthesis' in window){
-      const u = new SpeechSynthesisUtterance(ln[1]); u.lang = 'en-US'; u.pitch = 1.9; u.rate = 1.15; u.volume = .9;
-      setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 2350);
-    }
-  }catch(e){}
+  quack(1.15, .42); quack(1.3, .62);   // quacks only: no spoken voice
   // the slow, heavy wink gets a sparkle
   tone(1500, .16, 'triangle', 1.2, .05, 2400); tone(2200, .12, 'sine', 1.3, .03, 3000);
   const t0 = performance.now(); cancelAnimationFrame(popRaf); clearTimeout(popTimer);
