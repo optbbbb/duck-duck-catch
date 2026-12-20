@@ -506,7 +506,7 @@ const basketDucks = [];
 function basketSlot(i, out){   // a loose heap: a ring of 4 per layer, each layer turned and nudged up
   const layer = Math.floor(i / 4), k = i % 4, a = k * 1.5708 + layer * .78;
   const r = layer > 2 ? .14 : .28 - layer * .05;
-  return out.set(BASKET.x + r * Math.cos(a), BASKET.y + .3 + layer * .19, BASKET.z + r * Math.sin(a));
+  return out.set(BASKET.x + r * Math.cos(a), BASKET.y + .62 + layer * .17, BASKET.z + r * Math.sin(a));
 }
 function clearBasket(){ for(const d of basketDucks) scene.remove(d); basketDucks.length = 0; }
 
