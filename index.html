@@ -1358,7 +1358,7 @@ function ringWorld(s, out){
 
 // ================= rod & hook =================
 const rodGroup = new THREE.Group(); scene.add(rodGroup);
-const rod = new THREE.Mesh(new THREE.CylinderGeometry(.014, .034, 1, 14), phys('#fffaf2', .2, {clearcoat:1, emissive:'#fffaf2', emissiveIntensity:.15}));
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(.014, .034, 1, 14), phys('#2b2b30', .25, {clearcoat:1}));
 const handle = new THREE.Mesh(new THREE.CylinderGeometry(.055, .06, 1, 16), phys(TAN, .3, {clearcoat:1, emissive:TAN, emissiveIntensity:.25}));
 const reel = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .09, 28), chrome);
 [rod, handle, reel].forEach(m => { m.castShadow = true; scene.add(m); });
@@ -1377,7 +1377,7 @@ marker.rotation.x = -Math.PI / 2; marker.position.y = .07; scene.add(marker);
 const HOOK_UP = 2.25;
 const H = {x:0, z:2.6, vx:0, vz:0, y:HOOK_UP, state:'idle', carry:null, slot:null, splashed:false, flying:null};
 const target = new THREE.Vector2(0, 2.6);
-const rodBase = new THREE.Vector3(3.4, 3.3, 6.9);
+const rodBase = new THREE.Vector3(4.3, 6.1, 6.6);   // held from the upper right, above the pool, so the rod never covers ducks
 
 // ================= splashes & droplets =================
 const splashes = [], drops = [];
@@ -2141,7 +2141,7 @@ function frame(){
   marker.material.opacity = H.state === 'idle' ? .45 + Math.sin(t * 6) * .15 : .12;
 
   // rod: carbon blank + cork handle + reel
-  tip.set(H.x + .6, HOOK_UP + 1.3 + (H.carry ? .3 : 0), H.z + .75);   // just above and in front of the hook, so the rod never crosses the pool
+  tip.set(H.x + .25, HOOK_UP + 2.5 + (H.carry ? .3 : 0), H.z + .2);   // tip hangs right above the hook: long, nearly vertical line
   dir.subVectors(tip, rodBase); const len = dir.length(); dir.normalize();
   rod.scale.set(1, len, 1); rod.position.copy(rodBase).addScaledVector(dir, len / 2); rod.quaternion.setFromUnitVectors(up, dir);
   handle.scale.set(1, .7, 1); handle.position.copy(rodBase).addScaledVector(dir, -.25); handle.quaternion.copy(rod.quaternion);
