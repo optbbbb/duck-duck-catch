@@ -156,7 +156,7 @@ button:focus-visible{outline:3px solid var(--tan);outline-offset:3px}
 <div id="banner"></div>
 <div id="toast"></div>
 <button id="mute" type="button" aria-label="배경음악 켜기/끄기 (M)" aria-pressed="true">♪</button>
-<div id="hint">마우스 좌우로 바늘 이동 · 휠로 멀리/가까이 · 클릭하면 낚아 올리기 · 귤과 헛손질은 감점</div>
+<div id="hint">바늘을 옮기고 클릭(손 떼기)이나 스페이스로 내려 고리를 거세요 · 귤과 헛손질은 감점</div>
 <div id="panel"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1967,32 +1967,19 @@ function breakCombo(){ state.combo = 0; $('combo').style.opacity = 0; }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 const aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(RING_Y - .08));
 const hitP = new THREE.Vector3();
-// mouse: left/right moves the hook, the wheel casts it far or near; touch aims directly
-let aimX = 0, aimZ = 2.6;
-function setTarget(x, z){
-  const d = Math.hypot(x, z), max = R - .3, min = ISLAND + .25;
-  const k = d > max ? max / d : (d < min && d > .001 ? min / d : 1);
-  target.set(x * k, z * k);
-}
 function aim(e){
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   if(ray.ray.intersectPlane(aimPlane, hitP)){
-    aimX = hitP.x;
-    if(e.pointerType !== 'mouse') aimZ = hitP.z;
-    setTarget(aimX, aimZ);
+    const d = Math.hypot(hitP.x, hitP.z), max = R - .3, min = ISLAND + .25;
+    const k = d > max ? max / d : (d < min && d > .001 ? min / d : 1);
+    target.set(hitP.x * k, hitP.z * k);
   }
 }
 canvas.addEventListener('pointermove', aim);
 canvas.addEventListener('pointerdown', e => { audio(); aim(e); try{ canvas.setPointerCapture(e.pointerId); }catch(_){} });
 canvas.addEventListener('pointerup', e => { aim(e); drop(); });
 addEventListener('keydown', e => { if(e.code === 'Space' && state.phase === 'play'){ e.preventDefault(); drop(); } });
-canvas.addEventListener('wheel', e => {   // roll forward = cast farther, roll back = bring it closer
-  e.preventDefault();
-  const d = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
-  aimZ = Math.max(-(R - .3), Math.min(R - .3, aimZ + Math.max(-120, Math.min(120, d)) * .006));
-  setTarget(aimX, aimZ);
-}, {passive:false});
 function drop(){
   if(H.state !== 'idle') return;
   H.state = 'down'; sfx.drop();
@@ -2225,6 +2212,7 @@ function frame(){
   hook.position.set(H.x, H.y, H.z);
   hook.rotation.set(H.vz * .08, 0, -H.vx * .08);
   marker.position.x = target.x; marker.position.z = target.y;
+  marker.position.y = .45 + Math.sin(t * 2.6) * .04;   // the pointer floats a little above the water, bobbing gently
   marker.material.opacity = H.state === 'idle' ? .45 + Math.sin(t * 6) * .15 : .12;
 
   // rod: the tip hangs right above the hook; it lags, wobbles and bends like a real blank
